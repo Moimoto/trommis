@@ -100,6 +100,7 @@ input[type=range]{width:100%;accent-color:var(--acc);height:32px}
   <label>Følsomhet for gitaren <input type="range" id="sens" min="0" max="1" step=".01" value=".55"></label>
   <div class="tempo"><button id="minus" aria-label="Senk tempo">−</button><span>Juster tempo</span><button id="plus" aria-label="Øk tempo">+</button></div>
   <label class="chk"><input type="checkbox" id="lock"> Lås tempo (følg bare fasen)</label>
+  <label class="chk"><input type="checkbox" id="spk"> Jeg bruker høyttaler, ikke hodetelefoner</label>
   <label class="chk"><input type="checkbox" id="fill" checked> Fill og cymbal hver 8. takt</label>
 </div>
 
@@ -219,40 +220,46 @@ function onOnset(t){
   else if(haveTempo&&onsets.length>=6)startDrums(t);
 }
 
-function detect(){
-  if(!an)return;
-  an.getFloatFrequencyData(fbuf);
-  const top=Math.min(fbuf.length,Math.round(8000/(ctx.sampleRate/an.fftSize)));
-  let flux=0,l=0;
-  for(let i=2;i<top;i++){const m=Math.pow(10,fbuf[i]/20);if(!isFinite(m))continue;const d=m-prev[i];if(d>0)flux+=d;prev[i]=m;l+=m}
-  level=l;
-  fh.push(flux);if(fh.length>60)fh.shift();
-  let mean=0;for(const f of fh)mean+=f;mean/=fh.length;
-  let sd=0;for(const f of fh)sd+=(f-mean)**2;sd=Math.sqrt(sd/fh.length);
-  peak=Math.max(flux,peak*.997);
-  const k=3.2-sens*2.4,floor=Math.max(.02*(1.1-sens),peak*.15*(1.2-sens));
-  const now=ctx.currentTime;
-  if(flux>mean+k*sd&&flux>floor&&now-lastOn>.11){lastOn=now;onOnset(now-.03)}
+// Onset detection on raw samples: rise in high-frequency energy, in dB, per 256-sample hop
+let xp=0,hist=[],nfl=1e-6,proc=null,heard=0;
+function process(e){
+  const x=e.inputBuffer.getChannelData(0),n=x.length,H=256,sr=ctx.sampleRate,now=ctx.currentTime;
+  let mx=0;
+  for(let h=0;h+H<=n;h+=H){
+    let hi=0,all=0;
+    for(let i=h;i<h+H;i++){const d=x[i]-xp;xp=x[i];hi+=d*d;all+=x[i]*x[i]}
+    hi/=H;all/=H;if(all>mx)mx=all;
+    let base=hi;if(hist.length){base=0;for(const v of hist)base+=v;base/=hist.length}
+    hist.push(hi);if(hist.length>4)hist.shift();
+    nfl=hi<nfl?hi:nfl*1.0015;
+    const rise=10*Math.log10((hi+1e-12)/(base+1e-12));
+    const thr=10-sens*7,gate=Math.max(1e-8,nfl*(12-sens*9));
+    const t=now-(n-h-H)/sr-.01;
+    if(rise>thr&&hi>gate&&t-lastOn>.09){lastOn=t;heard++;onOnset(t)}
+  }
+  level=mx;
 }
 
 async function start(){
   initAudio();try{await ctx.resume()}catch(e){}
+  const spk=$('spk').checked;
   try{
-    stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:false,autoGainControl:false}});
+    stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:spk,noiseSuppression:false,autoGainControl:false}});
   }catch(e){
     say('Mikrofonen er blokkert i denne visningen. Åpne Trommis-filen i en vanlig nettleser for å bruke mikrofonen, eller bruk «Trykk takt» og «Spill uten mikrofon» her.');
     return;
   }
   const src=ctx.createMediaStreamSource(stream);
-  an=ctx.createAnalyser();an.fftSize=1024;an.smoothingTimeConstant=0;src.connect(an);
-  fbuf=new Float32Array(an.frequencyBinCount);prev=new Float32Array(an.frequencyBinCount);
-  onsets=[];fh=[];peak=0;haveTempo=false;listening=true;
-  detT=setInterval(detect,10);ui();
+  proc=ctx.createScriptProcessor(1024,1,1);
+  const mute=ctx.createGain();mute.gain.value=0;
+  src.connect(proc);proc.connect(mute);mute.connect(ctx.destination);
+  proc.onaudioprocess=process;
+  onsets=[];hist=[];nfl=1e-6;heard=0;haveTempo=false;listening=true;ui();
 }
 function stop(){
   playing=false;listening=false;
-  if(detT)clearInterval(detT);detT=null;
-  if(stream)stream.getTracks().forEach(t=>t.stop());stream=null;an=null;level=0;
+  if(proc){proc.onaudioprocess=null;try{proc.disconnect()}catch(e){}proc=null}
+  if(stream)stream.getTracks().forEach(t=>t.stop());stream=null;level=0;
   ui();
 }
 function say(s){$('status').textContent=s}
@@ -306,7 +313,9 @@ function frame(){
   $('bpm').textContent=Math.round(bpm);
   const nowp=performance.now();
   $('gtr').classList.toggle('on',nowp-gFlash<110);
-  $('lvl').style.width=Math.min(100,Math.sqrt(level)*40)+'%';
+  const db=10*Math.log10(level+1e-10);
+  $('lvl').style.width=Math.max(0,Math.min(100,(db+60)/60*100))+'%';
+  if(listening&&!playing)say(heard?'Lytter … hørte '+heard+' anslag'+(onsets.length>=4?' – finner takten …':''):'Lytter … spill 4–6 tydelige anslag på slagene.');
   if(ctx&&playing){
     const t=ctx.currentTime-lat();let col=-1;
     for(const [vt,s] of vis)if(vt<=t)col=s;
