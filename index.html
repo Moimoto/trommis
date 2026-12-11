@@ -99,7 +99,8 @@ input[type=range]{width:100%;accent-color:var(--acc);height:32px}
   <label>Volum <input type="range" id="vol" min="0" max="1" step=".01" value=".8"></label>
   <label>Følsomhet for gitaren <input type="range" id="sens" min="0" max="1" step=".01" value=".55"></label>
   <div class="tempo"><button id="minus" aria-label="Senk tempo">−</button><span>Juster tempo</span><button id="plus" aria-label="Øk tempo">+</button></div>
-  <label class="chk"><input type="checkbox" id="lock"> Lås tempo (følg bare fasen)</label>
+  <label class="chk"><input type="checkbox" id="wake" checked> Hold skjermen på</label>
+  <label class="chk"><input type="checkbox" id="follow"> Følg tempoendringer mens trommene spiller</label>
   <label class="chk"><input type="checkbox" id="spk"> Jeg bruker høyttaler, ikke hodetelefoner</label>
   <label class="chk"><input type="checkbox" id="fill" checked> Fill og cymbal hver 8. takt</label>
 </div>
@@ -161,6 +162,7 @@ function play(i,t){
   if(fill&&i===0&&bar%8===0) crash(t,.8);
   if(fill&&bar%8===7&&i>=12){snare(t,.45+(i-12)*.15);if(i===12)kick(t,.8);return}
   let v;
+  if(at(P.K,i)||at(P.S,i)){hits.push(t+lat());if(hits.length>8)hits.shift()}
   if(v=at(P.K,i))kick(t,v);
   if(v=at(P.S,i))snare(t,v);
   if(v=at(P.O,i))ohat(t,v);else if(v=at(P.H,i))hat(t,v);
@@ -182,14 +184,21 @@ function lat(){return ctx.outputLatency||ctx.baseLatency||0}
 function startDrums(anchor){
   const p=60/bpm;let t=anchor;
   while(t<ctx.currentTime+.05)t+=p;
-  nextT=t;step=0;bar=0;corr=0;beats=[];vis=[];playing=true;
+  nextT=t;step=0;bar=0;corr=0;beats=[];vis=[];playing=true;offs=0;offN=0;bpm0=bpm;
+  wakeOn();
   ui();
 }
 function phase(t){
   const p=60/bpm;let best=null;
   for(const b of beats){const e=t-(b+lat());if(best===null||Math.abs(e)<Math.abs(best))best=e}
-  if(best!==null&&Math.abs(best)<p*.2)corr+=best*.25;
+  if(best===null||Math.abs(best)>p*.15)return;
+  // learn the steady offset (latency), and correct only real deviations from it,
+  // so drums and player can't keep pushing each other faster
+  offs+=(best-offs)/Math.min(++offN,12);
+  const dev=best-offs;
+  if(offN>=4&&Math.abs(dev)>.015)corr+=Math.max(-.02,Math.min(.02,dev*.12));
 }
+let offs=0,offN=0,bpm0=100,hits=[];
 
 function estimate(){
   const o=onsets;if(o.length<4)return;
@@ -207,15 +216,22 @@ function estimate(){
   for(let b=60;b<=180;b++){const s=h[b]*Math.exp(-((b-110)**2)/4050);if(s>best){best=s;cand=b}}
   if(!cand)return;
   if(!haveTempo){bpm=cand;haveTempo=o.length>=5;return}
+  if(playing){
+    // gentle: max 0.5 BPM per anslag, within ±12 % of the starting tempo, no double/half jumps
+    if(Math.abs(cand-bpm)>bpm*.12)return;
+    const nb=bpm+Math.max(-.5,Math.min(.5,(cand-bpm)*.15));
+    bpm=Math.max(bpm0*.88,Math.min(bpm0*1.12,nb));return;
+  }
   if(Math.abs(cand-bpm)<=6){bpm+=(cand-bpm)*.25;pendN=0}
   else if(Math.abs(cand-pend)<=3){if(++pendN>=3){bpm=cand;pendN=0}}
   else{pend=cand;pendN=1}
 }
 
 function onOnset(t){
+  if(playing&&$('spk').checked&&hits.some(h=>t-h>-.01&&t-h<.09))return;
   onsets.push(t);while(onsets.length&&t-onsets[0]>10)onsets.shift();
   gFlash=performance.now();
-  if(!$('lock').checked)estimate();
+  if(!playing||$('follow').checked)estimate();
   if(playing)phase(t);
   else if(haveTempo&&onsets.length>=6)startDrums(t);
 }
@@ -254,10 +270,10 @@ async function start(){
   const mute=ctx.createGain();mute.gain.value=0;
   src.connect(proc);proc.connect(mute);mute.connect(ctx.destination);
   proc.onaudioprocess=process;
-  onsets=[];hist=[];nfl=1e-6;heard=0;haveTempo=false;listening=true;ui();
+  onsets=[];hist=[];nfl=1e-6;heard=0;haveTempo=false;listening=true;ui();wakeOn();
 }
 function stop(){
-  playing=false;listening=false;
+  playing=false;listening=false;wakeOff();
   if(proc){proc.onaudioprocess=null;try{proc.disconnect()}catch(e){}proc=null}
   if(stream)stream.getTracks().forEach(t=>t.stop());stream=null;level=0;
   ui();
@@ -284,12 +300,23 @@ $('tap').onpointerdown=async e=>{
   if(taps.length>=2){
     let s=0;for(let i=1;i<taps.length;i++)s+=taps[i]-taps[i-1];
     const b=60/(s/(taps.length-1));
-    if(b>=40&&b<=220){bpm=b;haveTempo=true}
+    if(b>=40&&b<=220){bpm=bpm0=b;haveTempo=true}
   }
   if(playing)phase(t);else if(taps.length>=4)startDrums(t);
 };
-$('minus').onclick=()=>{bpm=Math.max(40,Math.round(bpm)-1)};
-$('plus').onclick=()=>{bpm=Math.min(220,Math.round(bpm)+1)};
+$('minus').onclick=()=>{bpm=bpm0=Math.max(40,Math.round(bpm)-1)};
+$('plus').onclick=()=>{bpm=bpm0=Math.min(220,Math.round(bpm)+1)};
+
+// Keep the screen on (Wake Lock API)
+let wl=null;
+async function wakeOn(){
+  if(!$('wake').checked||wl)return;
+  if(!('wakeLock' in navigator)){say('Denne nettleseren kan ikke holde skjermen på. Skru av automatisk skjermlås i telefoninnstillingene mens du spiller.');return}
+  try{wl=await navigator.wakeLock.request('screen');wl.addEventListener('release',()=>{wl=null})}catch(e){}
+}
+function wakeOff(){if(wl){wl.release().catch(()=>{});wl=null}}
+$('wake').onchange=e=>{e.target.checked&&(playing||listening)?wakeOn():wakeOff()};
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&(playing||listening))wakeOn()});
 $('vol').oninput=e=>{vol=+e.target.value;if(master)master.gain.value=vol};
 $('sens').oninput=e=>{sens=+e.target.value};
 
