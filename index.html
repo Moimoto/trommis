@@ -38,7 +38,7 @@ header p{margin:0;font-size:14px;opacity:.8}
 .meter i{display:block;height:100%;width:0;background:#fff;transition:width .05s}
 #status{min-height:48px;margin:0 0 14px;font-size:17px}
 </style>
-<header><h1>Trommis</h1><p>Spill – trommene følger deg · v16</p></header>
+<header><h1>Trommis</h1><p>Spill – trommene følger deg · v17</p></header>
 <div class="read">
   <div class="bpm"><span id="bpm">100</span><small>BPM</small></div>
   <div class="dots"><div class="dot" id="beat" title="Takt"></div><span class="lbl">takt</span><div class="g" id="gtr" title="Gitar"></div><span class="lbl">gitar</span></div>
@@ -125,7 +125,11 @@ h2{font-size:15px;font-weight:700;margin:20px 0 8px;opacity:.85}
 .ctl label{display:grid;gap:4px;font-size:15px}
 input[type=range]{width:100%;accent-color:var(--acc);height:32px}
 .chk{display:flex!important;grid-auto-flow:column;align-items:center;gap:10px!important;min-height:44px}
-.chk input{width:22px;height:22px;accent-color:var(--acc)}
+.chk{cursor:pointer;user-select:none}
+.chk input{-webkit-appearance:none;appearance:none;flex:none;margin:0;width:48px;height:28px;border-radius:14px;background:rgba(255,255,255,.18);position:relative;cursor:pointer;transition:background .18s}
+.chk input::before{content:'';position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.4);transition:transform .18s}
+.chk input:checked{background:var(--warm)}
+.chk input:checked::before{transform:translateX(20px)}
 </style>
 <h2>Innstillinger</h2>
 <div class="ctl">
