@@ -8,7 +8,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;700;800&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:light dark;--bg:#050308;--ink:#fff;--acc:#ffd23f;--soft:rgba(255,255,255,.12);--line:rgba(255,255,255,.35)}
+:root{color-scheme:light dark;--bg:#050308;--ink:#fff;--acc:#ff8a2b;--warm:linear-gradient(160deg,#ffb15c 0%,#ff8a2b 55%,#e8601c 100%);--soft:rgba(255,255,255,.12);--line:rgba(255,255,255,.35)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Archivo,system-ui,sans-serif;overflow-x:clip;min-height:100vh}
@@ -38,7 +38,7 @@ header p{margin:0;font-size:14px;opacity:.8}
 .meter i{display:block;height:100%;width:0;background:#fff;transition:width .05s}
 #status{min-height:48px;margin:0 0 14px;font-size:17px}
 </style>
-<header><h1>Trommis</h1><p>Spill – trommene følger deg · v13</p></header>
+<header><h1>Trommis</h1><p>Spill – trommene følger deg · v14</p></header>
 <div class="read">
   <div class="bpm"><span id="bpm">100</span><small>BPM</small></div>
   <div class="dots"><div class="dot" id="beat" title="Takt"></div><span class="lbl">takt</span><div class="g" id="gtr" title="Gitar"></div><span class="lbl">gitar</span></div>
@@ -48,13 +48,13 @@ header p{margin:0;font-size:14px;opacity:.8}
 #tslider{-webkit-appearance:none;appearance:none;width:100%;height:44px;background:transparent;margin:0;touch-action:none}
 #tslider::-webkit-slider-runnable-track{height:10px;border-radius:5px;background:rgba(255,255,255,.35)}
 #tslider::-moz-range-track{height:10px;border-radius:5px;background:rgba(255,255,255,.35)}
-#tslider::-webkit-slider-thumb{-webkit-appearance:none;width:34px;height:34px;border-radius:50%;background:var(--acc);border:3px solid #fff;margin-top:-12px}
-#tslider::-moz-range-thumb{width:28px;height:28px;border-radius:50%;background:var(--acc);border:3px solid #fff}
+#tslider::-webkit-slider-thumb{-webkit-appearance:none;width:34px;height:34px;border-radius:50%;background:var(--warm);border:3px solid #fff;margin-top:-12px}
+#tslider::-moz-range-thumb{width:28px;height:28px;border-radius:50%;background:var(--warm);border:3px solid #fff}
 .tl{display:flex;justify-content:space-between;font-size:13px;opacity:.8}
 .tb{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
 .tb button{font-weight:800;font-size:18px;padding:0;touch-action:manipulation}
 #auto{font-size:14px;font-weight:700}
-#auto[aria-pressed=true]{background:#fff;color:var(--bg)}
+#auto[aria-pressed=true]{background:var(--warm);color:#1a0c04}
 </style>
 <div class="tp">
   <input type="range" id="tslider" min="40" max="220" step="1" value="100" aria-label="Tempo">
@@ -72,10 +72,10 @@ header p{margin:0;font-size:14px;opacity:.8}
 
 <style>
 .main{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:10px}
-#go{background:var(--acc);color:#111;font-weight:800;font-size:20px;min-height:64px}
-#go.stop{background:#fff}
+#go{background:var(--warm);color:#1a0c04;box-shadow:inset 0 1px 0 rgba(255,255,255,.35);font-weight:800;font-size:20px;min-height:64px}
+#go.stop{background:linear-gradient(160deg,#fff 0%,#f1e6dc 100%)}
 #tap{font-weight:800;font-size:18px;min-height:64px;border:2px solid var(--line);background:transparent}
-#tap:active{background:var(--acc);color:#111}
+#tap:active{background:var(--warm);color:#1a0c04}
 .row{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
 .row button{flex:1 1 auto}
 </style>
@@ -104,7 +104,7 @@ header p{margin:0;font-size:14px;opacity:.8}
 h2{font-size:15px;font-weight:700;margin:20px 0 8px;opacity:.85}
 .chips{display:flex;flex-wrap:wrap;gap:8px}
 .chips button{border:2px solid transparent}
-.chips button[aria-pressed=true]{background:#fff;color:var(--bg);font-weight:700}
+.chips button[aria-pressed=true]{background:var(--warm);color:#1a0c04;font-weight:700}
 </style>
 <h2>Stil</h2>
 <div class="chips" id="styles"></div>
@@ -415,7 +415,7 @@ $('nomic').onclick=async()=>{initAudio();try{await ctx.resume()}catch(e){}if(!pl
 // One button for tempo: tap it, then keep tapping, clapping or strumming.
 // Screen taps and mic hits both count; 4 hits set the tempo and start on the next beat.
 let clapMode=false,claps=[],lastHit=-1;
-function clapUI(){const b=$('tap');b.textContent=clapMode?(claps.length?claps.length+' av 4':'Klapp …'):'Trykk takt';b.style.background=clapMode?'var(--acc)':'';b.style.color=clapMode?'#111':''}
+function clapUI(){const b=$('tap');b.textContent=clapMode?(claps.length?claps.length+' av 4':'Klapp …'):'Trykk takt';b.style.background=clapMode?'var(--warm)':'';b.style.color=clapMode?'#1a0c04':''}
 function finishClaps(){
   const n=claps.length;
   if(n>=2){
