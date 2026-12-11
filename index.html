@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Trommis</title>
-<meta name="claude:search" content="En trommemaskin som lytter på gitarspillet ditt via mikrofonen, finner tempoet og spiller trommebeats i takt med deg. Velg stil som rock, pop, funk, disco, halvtakt eller ballade med ekte trommelyder, kost eller cajón, og country-komp som train beat, trykk takten selv eller juster BPM. Stor tempovisning og et 16-stegs trommegrid på en koboltblå flate, som en enkel trommemaskin eller automatisk komp.">
+<meta name="claude:search" content="En trommemaskin som lytter på gitarspillet ditt via mikrofonen, finner tempoet og spiller trommebeats i takt med deg. Velg stil som rock, pop, funk, disco, halvtakt eller ballade med ekte trommelyder og analog basstromme, kost eller cajón, og country-komp som train beat, trykk takten selv eller juster BPM. Stor tempovisning og et 16-stegs trommegrid på en koboltblå flate, som en enkel trommemaskin eller automatisk komp.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;700;800&display=swap" rel="stylesheet">
 <style>
@@ -85,6 +85,7 @@ h2{font-size:15px;font-weight:700;margin:20px 0 8px;opacity:.85}
 <div class="chips" id="styles"></div>
 <h2>Lyd</h2>
 <div class="chips" id="kits"></div>
+<label style="display:grid;gap:4px;font-size:15px;margin-top:12px">Basstromme: ekte ↔ analog <input type="range" id="ana" min="0" max="1" step=".01" value=".6"></label>
 <p id="kitinfo" style="font-size:14px;opacity:.8;margin:8px 0 0"></p>
 
 <style>
@@ -166,7 +167,22 @@ function initAudio(){
   for(let ch=0;ch<2;ch++){const b=ir.getChannelData(ch);let y=0;for(let i=0;i<len;i++){y+=((Math.random()*2-1)-y)*.35;b[i]=y*Math.exp(-i/(sr*.22))}}
   const cv=ctx.createConvolver();cv.buffer=ir;const wet=ctx.createGain();wet.gain.value=.15;
   bus.connect(cv);cv.connect(wet);wet.connect(master);
+  kbus=ctx.createGain();
+  const ks=ctx.createWaveShaper(),kc=new Float32Array(1024);
+  for(let i=0;i<1024;i++){const x=i/511.5-1;kc[i]=Math.tanh(2.6*x)/Math.tanh(2.6)}ks.curve=kc;
+  const kl=ctx.createBiquadFilter();kl.type='lowpass';kl.frequency.value=3500;
+  kbus.connect(ks).connect(kl).connect(bus);
   loadSamples();
+}
+let kbus=null;
+// Analog kick: sine with fast pitch drop, long round body, soft beater click
+function akick(t,v){
+  const o=ctx.createOscillator(),g=ctx.createGain();
+  o.frequency.setValueAtTime(165,t);o.frequency.exponentialRampToValueAtTime(58,t+.06);o.frequency.exponentialRampToValueAtTime(46,t+.4);
+  g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(v*.85,t+.002);g.gain.setTargetAtTime(v*.6,t+.004,.03);g.gain.setTargetAtTime(0,t+.07,.14);
+  o.connect(g).connect(kbus);o.start(t);o.stop(t+.9);
+  const c=ctx.createOscillator(),cg=ctx.createGain();c.type='triangle';c.frequency.value=900;
+  env(cg,t,v*.12,.008);c.connect(cg).connect(kbus);c.start(t);c.stop(t+.03);
 }
 function env(g,t,p,dec,a){a=a||.002;g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(p,t+a);g.gain.exponentialRampToValueAtTime(.0005,t+a+dec)}
 function tone(t,v,f0,f1,sw,dec,type,a){const o=ctx.createOscillator(),g=ctx.createGain();o.type=type||'sine';o.frequency.setValueAtTime(f0,t);o.frequency.exponentialRampToValueAtTime(f1,t+sw);env(g,t,v,dec,a);o.connect(g).connect(bus);o.start(t);o.stop(t+(a||.002)+dec+.05);return g}
@@ -224,7 +240,7 @@ function kitInfo(){const e=$('kitinfo');if(!e)return;
 const j=v=>v*(.88+Math.random()*.2);
 const lane=(k,t,v)=>KITS[kit][k](t,j(v));
 let openG=null;
-function kick(t,v){KITS[kit].K(t,j(v))}
+function kick(t,v){const a=+$('ana').value,w=j(v);if(a<.98)KITS[kit].K(t,w*(1-a*.7));if(a>.02)akick(t,w*a)}
 function snare(t,v){KITS[kit].S(t,j(v))}
 function hat(t,v){if(openG){try{openG.gain.cancelScheduledValues(t);openG.gain.setTargetAtTime(0,t,.015)}catch(e){}openG=null}KITS[kit].H(t,j(v))}
 function ohat(t,v){openG=KITS[kit].O(t,j(v))}
@@ -395,6 +411,7 @@ async function wakeOn(){
 function wakeOff(){if(wl){wl.release().catch(()=>{});wl=null}}
 $('wake').onchange=e=>{e.target.checked&&(playing||listening)?wakeOn():wakeOff()};
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&(playing||listening))wakeOn()});
+$('ana').onchange=async()=>{initAudio();try{await ctx.resume()}catch(x){}if(!playing){const t=ctx.currentTime+.05;kick(t,.9);kick(t+.5,.9)}};
 $('vol').oninput=e=>{vol=+e.target.value;if(master)master.gain.value=vol};
 $('sens').oninput=e=>{sens=+e.target.value};
 
