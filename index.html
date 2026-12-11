@@ -37,7 +37,7 @@ header p{margin:0;font-size:14px;opacity:.8}
 .meter i{display:block;height:100%;width:0;background:#fff;transition:width .05s}
 #status{min-height:48px;margin:0 0 14px;font-size:17px}
 </style>
-<header><h1>Trommis</h1><p>Spill – trommene følger deg · v9</p></header>
+<header><h1>Trommis</h1><p>Spill – trommene følger deg · v10</p></header>
 <div class="read">
   <div class="bpm"><span id="bpm">100</span><small>BPM</small></div>
   <div class="dots"><div class="dot" id="beat" title="Takt"></div><span class="lbl">takt</span><div class="g" id="gtr" title="Gitar"></div><span class="lbl">gitar</span></div>
@@ -140,6 +140,7 @@ input[type=range]{width:100%;accent-color:var(--acc);height:32px}
   <b>Tips</b>
   <ul>
     <li>Bruk hodetelefoner, så mikrofonen ikke hører trommene og forveksler dem med gitaren.</li>
+    <li>Vil du bestemme tempoet selv: trykk «Trykk takt» og fortsett med å trykke, klappe eller slå an – 4 slag til sammen. Trommene starter på neste slag.</li>
     <li>Start med 4–6 tydelige anslag på slagene. Trommene kommer inn på neste slag.</li>
     <li>Står trommene ett slag feil i takten, trykk «Skyv takten ett slag».</li>
     <li>«Ekte, myk» bruker kantslag og shaker, og passer godt til akustisk gitar.</li>
@@ -345,6 +346,7 @@ function estimate(){
 }
 
 function onOnset(t){
+  if(clapMode){clapHit(t);return}
   if(playing&&$('spk').checked&&hits.some(h=>t-h>-.01&&t-h<.09))return;
   onsets.push(t);while(onsets.length&&t-onsets[0]>10)onsets.shift();
   gFlash=performance.now();
@@ -391,7 +393,7 @@ async function start(){
   onsets=[];hist=[];nfl=1e-6;heard=0;haveTempo=false;listening=true;ui();wakeOn();
 }
 function stop(){
-  playing=false;listening=false;wakeOff();
+  playing=false;listening=false;wakeOff();clapMode=false;claps=[];clapUI();
   if(proc){proc.onaudioprocess=null;try{proc.disconnect()}catch(e){}proc=null}
   if(stream)stream.getTracks().forEach(t=>t.stop());stream=null;level=0;
   ui();
@@ -409,19 +411,35 @@ function ui(){
 
 $('go').onclick=()=>{(listening||playing)?stop():start()};
 $('nomic').onclick=async()=>{initAudio();try{await ctx.resume()}catch(e){}if(!playing)startDrums(ctx.currentTime+.1)};
-$('shift').onclick=()=>{step=(step+4)%16};
-$('tap').onpointerdown=async e=>{
-  e.preventDefault();initAudio();try{await ctx.resume()}catch(e){}
-  const t=ctx.currentTime;
-  if(taps.length&&t-taps[taps.length-1]>2)taps=[];
-  taps.push(t);if(taps.length>5)taps.shift();
-  if(taps.length>=2){
-    let s=0;for(let i=1;i<taps.length;i++)s+=taps[i]-taps[i-1];
-    const b=60/(s/(taps.length-1));
-    if(b>=40&&b<=220){setBpm(b,true)}
+// One button for tempo: tap it, then keep tapping, clapping or strumming.
+// Screen taps and mic hits both count; 4 hits set the tempo and start on the next beat.
+let clapMode=false,claps=[],lastHit=-1;
+function clapUI(){const b=$('tap');b.textContent=clapMode?(claps.length?claps.length+' av 4':'Klapp …'):'Trykk takt';b.style.background=clapMode?'var(--acc)':'';b.style.color=clapMode?'#111':''}
+function finishClaps(){
+  const n=claps.length;
+  if(n>=2){
+    const d=[];for(let i=1;i<n;i++)d.push(claps[i]-claps[i-1]);d.sort((x,y)=>x-y);
+    let b=60/d[Math.floor(d.length/2)];while(b<50)b*=2;while(b>220)b/=2;
+    setBpm(b,true);startDrums(claps[n-1]);
   }
-  if(playing)phase(t);else if(taps.length>=4)startDrums(t);
+  clapMode=false;claps=[];clapUI();ui();
+}
+function clapHit(t){
+  if(t-lastHit<.12)return; // same hit heard by both screen and mic
+  lastHit=t;
+  if(claps.length&&t-claps[claps.length-1]>2.5)claps=[];
+  claps.push(t);gFlash=performance.now();clapUI();
+  if(claps.length>=4)finishClaps();
+  else say('Fortsett: trykk, klapp eller slå an – '+claps.length+' av 4');
+}
+setInterval(()=>{if(clapMode&&claps.length&&ctx&&ctx.currentTime-claps[claps.length-1]>3)finishClaps()},250);
+$('tap').onpointerdown=async e=>{
+  e.preventDefault();initAudio();try{await ctx.resume()}catch(x){}
+  const t=ctx.currentTime;
+  if(!clapMode){clapMode=true;claps=[];playing=false;if(!listening)start()}
+  clapHit(t);
 };
+$('shift').onclick=()=>{step=(step+4)%16};
 // Manual tempo: slider, ±1/±5 (hold to repeat), Auto toggles following the guitar
 let manual=false,sliding=false;
 function setBpm(b,exact){bpm=bpm0=Math.max(40,Math.min(220,exact?b:Math.round(b)));haveTempo=true;setManual(true)}
@@ -482,7 +500,7 @@ function frame(){
   $('gtr').classList.toggle('on',nowp-gFlash<110);
   const db=10*Math.log10(level+1e-10);
   $('lvl').style.width=Math.max(0,Math.min(100,(db+60)/60*100))+'%';
-  if(listening&&!playing)say(heard?'Lytter … hørte '+heard+' anslag'+(onsets.length>=4?' – finner takten …':''):'Lytter … spill 4–6 tydelige anslag på slagene.');
+  if(listening&&!playing&&!clapMode)say(heard?'Lytter … hørte '+heard+' anslag'+(onsets.length>=4?' – finner takten …':''):'Lytter … spill 4–6 tydelige anslag på slagene.');
   if(ctx&&playing){
     const t=ctx.currentTime-lat();let col=-1;
     for(const [vt,s] of vis)if(vt<=t)col=s;
