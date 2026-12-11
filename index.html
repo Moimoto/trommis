@@ -42,6 +42,24 @@ header p{margin:0;font-size:14px;opacity:.8}
   <div class="bpm"><span id="bpm">100</span><small>BPM</small></div>
   <div class="dots"><div class="dot" id="beat" title="Takt"></div><span class="lbl">takt</span><div class="g" id="gtr" title="Gitar"></div><span class="lbl">gitar</span></div>
 </div>
+<style>
+.tp{display:grid;gap:8px;margin:4px 0 14px}
+#tslider{width:100%;height:36px;accent-color:#fff}
+.tb{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
+.tb button{font-weight:800;font-size:18px;padding:0;touch-action:manipulation}
+#auto{font-size:14px;font-weight:700}
+#auto[aria-pressed=true]{background:#fff;color:var(--bg)}
+</style>
+<div class="tp">
+  <input type="range" id="tslider" min="40" max="220" step="1" value="100" aria-label="Tempo">
+  <div class="tb">
+    <button data-d="-5" aria-label="Senk tempo med 5">−5</button>
+    <button data-d="-1" aria-label="Senk tempo med 1">−1</button>
+    <button id="auto" aria-pressed="true" title="Automatisk tempo fra gitaren">Auto</button>
+    <button data-d="1" aria-label="Øk tempo med 1">+1</button>
+    <button data-d="5" aria-label="Øk tempo med 5">+5</button>
+  </div>
+</div>
 <div class="meter"><i id="lvl"></i></div>
 <p id="status">Trykk Start og spill noen akkorder. Trommene kommer inn når takten er funnet.</p>
 
@@ -98,15 +116,11 @@ h2{font-size:15px;font-weight:700;margin:20px 0 8px;opacity:.85}
 input[type=range]{width:100%;accent-color:var(--acc);height:32px}
 .chk{display:flex!important;grid-auto-flow:column;align-items:center;gap:10px!important;min-height:44px}
 .chk input{width:22px;height:22px;accent-color:var(--acc)}
-.tempo{display:flex;gap:8px;align-items:center}
-.tempo button{width:56px;font-size:22px;font-weight:800;padding:0}
-.tempo span{flex:1;font-size:15px}
 </style>
 <h2>Innstillinger</h2>
 <div class="ctl">
   <label>Volum <input type="range" id="vol" min="0" max="1" step=".01" value=".8"></label>
   <label>Følsomhet for gitaren <input type="range" id="sens" min="0" max="1" step=".01" value=".55"></label>
-  <div class="tempo"><button id="minus" aria-label="Senk tempo">−</button><span>Juster tempo</span><button id="plus" aria-label="Øk tempo">+</button></div>
   <label class="chk"><input type="checkbox" id="wake" checked> Hold skjermen på</label>
   <label class="chk"><input type="checkbox" id="follow"> Følg tempoendringer mens trommene spiller</label>
   <label class="chk"><input type="checkbox" id="spk"> Jeg bruker høyttaler, ikke hodetelefoner</label>
@@ -123,7 +137,7 @@ input[type=range]{width:100%;accent-color:var(--acc);height:32px}
     <li>Start med 4–6 tydelige anslag på slagene. Trommene kommer inn på neste slag.</li>
     <li>Står trommene ett slag feil i takten, trykk «Skyv takten ett slag».</li>
     <li>«Ekte, myk» bruker kantslag og shaker, og passer godt til akustisk gitar.</li>
-    <li>Finner den dobbelt eller halvt tempo, juster med − / + eller trykk takten noen ganger.</li>
+    <li>Vil du styre tempoet selv, dra i glideren eller bruk −/+ (hold inne for å gå fort). Da står den på «Manuelt» og venter på at du spiller før trommene starter. Trykk på knappen for å gå tilbake til «Auto».</li>
   </ul>
 </div>
 </main>
@@ -328,8 +342,9 @@ function onOnset(t){
   if(playing&&$('spk').checked&&hits.some(h=>t-h>-.01&&t-h<.09))return;
   onsets.push(t);while(onsets.length&&t-onsets[0]>10)onsets.shift();
   gFlash=performance.now();
-  if(!playing||$('follow').checked)estimate();
+  if(!manual&&(!playing||$('follow').checked))estimate();
   if(playing)phase(t);
+  else if(manual&&onsets.length>=4)startDrums(t);
   else if(haveTempo&&onsets.length>=6)startDrums(t);
 }
 
@@ -397,12 +412,26 @@ $('tap').onpointerdown=async e=>{
   if(taps.length>=2){
     let s=0;for(let i=1;i<taps.length;i++)s+=taps[i]-taps[i-1];
     const b=60/(s/(taps.length-1));
-    if(b>=40&&b<=220){bpm=bpm0=b;haveTempo=true}
+    if(b>=40&&b<=220){setBpm(b,true)}
   }
   if(playing)phase(t);else if(taps.length>=4)startDrums(t);
 };
-$('minus').onclick=()=>{bpm=bpm0=Math.max(40,Math.round(bpm)-1)};
-$('plus').onclick=()=>{bpm=bpm0=Math.min(220,Math.round(bpm)+1)};
+// Manual tempo: slider, ±1/±5 (hold to repeat), Auto toggles following the guitar
+let manual=false,sliding=false;
+function setBpm(b,exact){bpm=bpm0=Math.max(40,Math.min(220,exact?b:Math.round(b)));haveTempo=true;setManual(true)}
+function setManual(m){manual=m;$('auto').setAttribute('aria-pressed',String(!m));$('auto').textContent=m?'Manuelt':'Auto'}
+const ts=$('tslider');
+ts.oninput=()=>{sliding=true;setBpm(+ts.value)};
+ts.onchange=()=>{sliding=false};
+$('auto').onclick=()=>{setManual(!manual);if(!manual&&!playing)haveTempo=false};
+for(const btn of document.querySelectorAll('.tb [data-d]')){
+  let rt=null,iv=null;const d=+btn.dataset.d;
+  const go=()=>setBpm(Math.round(bpm)+d);
+  const end=()=>{clearTimeout(rt);clearInterval(iv);rt=iv=null};
+  btn.addEventListener('pointerdown',e=>{e.preventDefault();go();rt=setTimeout(()=>{iv=setInterval(go,90)},400)});
+  for(const ev of ['pointerup','pointerleave','pointercancel'])btn.addEventListener(ev,end);
+  btn.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();go()}});
+}
 
 // Keep the screen on (Wake Lock API)
 let wl=null;
@@ -442,6 +471,7 @@ chips();grid();
 
 function frame(){
   $('bpm').textContent=Math.round(bpm);
+  if(!sliding&&+ts.value!==Math.round(bpm))ts.value=Math.round(bpm);
   const nowp=performance.now();
   $('gtr').classList.toggle('on',nowp-gFlash<110);
   const db=10*Math.log10(level+1e-10);
