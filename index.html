@@ -38,7 +38,7 @@ header p{margin:0;font-size:14px;opacity:.8}
 .meter i{display:block;height:100%;width:0;background:#fff;transition:width .05s}
 #status{min-height:48px;margin:0 0 14px;font-size:17px}
 </style>
-<header><h1>Trommis</h1><p>Spill – trommene følger deg · v14</p></header>
+<header><h1>Trommis</h1><p>Spill – trommene følger deg · v15</p></header>
 <div class="read">
   <div class="bpm"><span id="bpm">100</span><small>BPM</small></div>
   <div class="dots"><div class="dot" id="beat" title="Takt"></div><span class="lbl">takt</span><div class="g" id="gtr" title="Gitar"></div><span class="lbl">gitar</span></div>
@@ -140,6 +140,7 @@ input[type=range]{width:100%;accent-color:var(--acc);height:32px}
 <div class="tips">
   <b>Tips</b>
   <ul>
+    <li>Beaten fortsetter når skjermen slås av. På iPhone kan iOS likevel stoppe den – da kan du heller la «Hold skjermen på» stå på.</li>
     <li>Bruk hodetelefoner, så mikrofonen ikke hører trommene og forveksler dem med gitaren.</li>
     <li>Vil du bestemme tempoet selv: trykk «Trykk takt» og fortsett med å trykke, klappe eller slå an – 4 slag til sammen. Trommene starter på neste slag.</li>
     <li>Start med 4–6 tydelige anslag på slagene. Trommene kommer inn på neste slag.</li>
@@ -186,7 +187,11 @@ function initAudio(){
   for(let i=0;i<1024;i++){const x=i/511.5-1;cu[i]=Math.tanh(1.6*x)/Math.tanh(1.6)}sat.curve=cu;
   master=ctx.createGain();master.gain.value=vol;
   const comp=ctx.createDynamicsCompressor();comp.threshold.value=-16;comp.ratio.value=2.5;comp.attack.value=.015;comp.release.value=.2;comp.knee.value=12;
-  bus.connect(lp).connect(sat).connect(master);master.connect(comp).connect(ctx.destination);
+  bus.connect(lp).connect(sat).connect(master);master.connect(comp).connect(ctx.destination);outComp=comp;
+  // Drive the scheduler from the audio engine, which keeps running when timers are throttled
+  const clk=ctx.createScriptProcessor(2048,1,1),z=ctx.createGain();z.gain.value=0;
+  if(ctx.createConstantSource){const cs=ctx.createConstantSource();cs.offset.value=0;cs.connect(clk);cs.start()}
+  clk.connect(z);z.connect(ctx.destination);clk.onaudioprocess=()=>tick();window._clk=clk;
   // small wooden room
   const len=Math.floor(sr*1.1),ir=ctx.createBuffer(2,len,sr);
   for(let ch=0;ch<2;ch++){const b=ir.getChannelData(ch);let y=0;for(let i=0;i<len;i++){y+=((Math.random()*2-1)-y)*.35;b[i]=y*Math.exp(-i/(sr*.22))}}
@@ -289,7 +294,8 @@ function play(i,t){
 function tick(){
   if(!playing) return;
   const sp=60/bpm/4;
-  while(nextT<ctx.currentTime+.12){
+  const LA=document.hidden?1.2:.12;
+  while(nextT<ctx.currentTime+LA){
     play(step,nextT);
     if(step%4===0){beats.push(nextT);if(beats.length>16)beats.shift()}
     vis.push([nextT,step]);if(vis.length>64)vis.shift();
@@ -298,6 +304,34 @@ function tick(){
   }
 }
 setInterval(tick,25);
+
+// Keep playing with the screen off: send the sound through a media element
+// (the phone treats it as music playback) and show controls on the lock screen
+let outComp=null,msd=null,bgEl=null,routedBg=false;
+function bgPrepare(){
+  if(bgEl||!ctx||!ctx.createMediaStreamDestination)return;
+  msd=ctx.createMediaStreamDestination();
+  bgEl=document.createElement('audio');bgEl.setAttribute('playsinline','');bgEl.srcObject=msd.stream;
+  bgEl.play().catch(()=>{});
+  if('mediaSession' in navigator){try{
+    navigator.mediaSession.metadata=new MediaMetadata({title:'Trommis',artist:'Trommer som følger gitaren'});
+    navigator.mediaSession.setActionHandler('pause',()=>stop());
+    navigator.mediaSession.setActionHandler('stop',()=>stop());
+    navigator.mediaSession.setActionHandler('play',()=>{if(!playing&&ctx)startDrums(ctx.currentTime+.1)});
+  }catch(e){}}
+}
+function route(bg){
+  if(!msd||!outComp||bg===routedBg)return;routedBg=bg;
+  try{if(bg){outComp.connect(msd);outComp.disconnect(ctx.destination)}else{outComp.connect(ctx.destination);outComp.disconnect(msd)}}catch(e){}
+}
+document.addEventListener('pointerdown',()=>{initAudio();bgPrepare();if(bgEl&&bgEl.paused)bgEl.play().catch(()=>{})},true);
+document.addEventListener('visibilitychange',()=>{
+  const hidden=document.visibilityState==='hidden';
+  if(ctx&&ctx.state!=='running')ctx.resume().catch(()=>{});
+  route(hidden&&(playing||listening));
+  if('mediaSession' in navigator)try{navigator.mediaSession.playbackState=playing?'playing':'paused'}catch(e){}
+  tick();
+});
 
 function lat(){return ctx.outputLatency||ctx.baseLatency||0}
 function startDrums(anchor){
