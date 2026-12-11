@@ -4,15 +4,16 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Trommis</title>
-<meta name="claude:search" content="En trommemaskin som lytter på gitarspillet ditt via mikrofonen, finner tempoet og spiller trommebeats i takt med deg. Velg stil som rock, pop, funk, disco, halvtakt eller ballade med ekte trommelyder og analog basstromme, kost eller cajón, og country-komp som train beat, trykk takten selv eller juster BPM. Stor tempovisning og et 16-stegs trommegrid på en svært mørk fiolett flate, som en enkel trommemaskin eller automatisk komp.">
+<meta name="claude:search" content="En trommemaskin som lytter på gitarspillet ditt via mikrofonen, finner tempoet og spiller trommebeats i takt med deg. Velg stil som rock, pop, funk, disco, halvtakt eller ballade med ekte trommelyder og analog basstromme, kost eller cajón, og country-komp som train beat, trykk takten selv eller juster BPM. Stor tempovisning og et 16-stegs trommegrid på en nesten sort flate med et svakt fiolett lys i midten, som en enkel trommemaskin eller automatisk komp.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;700;800&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:light dark;--bg:#120a1c;--ink:#fff;--acc:#ffd23f;--soft:rgba(255,255,255,.12);--line:rgba(255,255,255,.35)}
+:root{color-scheme:light dark;--bg:#050308;--ink:#fff;--acc:#ffd23f;--soft:rgba(255,255,255,.12);--line:rgba(255,255,255,.35)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Archivo,system-ui,sans-serif;overflow-x:clip;min-height:100vh}
 main{max-width:720px;margin:0 auto;padding:20px 16px 40px}
+body::before{content:'';position:fixed;inset:0;z-index:-1;pointer-events:none;background:radial-gradient(120% 90% at 50% 35%,#170d22 0%,#0b0612 45%,#030205 100%)}
 button{font:inherit;color:inherit;cursor:pointer;border:0;border-radius:12px;min-height:44px;padding:0 16px;background:var(--soft)}
 button:focus-visible,input:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
@@ -37,7 +38,7 @@ header p{margin:0;font-size:14px;opacity:.8}
 .meter i{display:block;height:100%;width:0;background:#fff;transition:width .05s}
 #status{min-height:48px;margin:0 0 14px;font-size:17px}
 </style>
-<header><h1>Trommis</h1><p>Spill – trommene følger deg · v12</p></header>
+<header><h1>Trommis</h1><p>Spill – trommene følger deg · v13</p></header>
 <div class="read">
   <div class="bpm"><span id="bpm">100</span><small>BPM</small></div>
   <div class="dots"><div class="dot" id="beat" title="Takt"></div><span class="lbl">takt</span><div class="g" id="gtr" title="Gitar"></div><span class="lbl">gitar</span></div>
