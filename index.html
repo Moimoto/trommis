@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Trommis</title>
-<meta name="claude:search" content="En trommemaskin som lytter på gitarspillet ditt via mikrofonen, finner tempoet og spiller trommebeats i takt med deg. Velg stil som rock, pop, funk, disco, halvtakt eller ballade og et varmt akustisk trommesett, kost eller cajón, trykk takten selv eller juster BPM. Stor tempovisning og et 16-stegs trommegrid på en koboltblå flate, som en enkel trommemaskin eller automatisk komp.">
+<meta name="claude:search" content="En trommemaskin som lytter på gitarspillet ditt via mikrofonen, finner tempoet og spiller trommebeats i takt med deg. Velg stil som rock, pop, funk, disco, halvtakt eller ballade med ekte trommelyder, kost eller cajón, og country-komp som train beat, trykk takten selv eller juster BPM. Stor tempovisning og et 16-stegs trommegrid på en koboltblå flate, som en enkel trommemaskin eller automatisk komp.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;700;800&display=swap" rel="stylesheet">
 <style>
@@ -65,7 +65,7 @@ header p{margin:0;font-size:14px;opacity:.8}
 
 <style>
 .grid{margin:22px 0 6px;padding:12px;border-radius:16px;background:var(--soft);display:grid;gap:5px}
-.gr{display:grid;grid-template-columns:44px repeat(16,minmax(0,1fr));gap:3px;align-items:center}
+.gr{display:grid;grid-template-columns:64px repeat(16,minmax(0,1fr));gap:3px;align-items:center}
 .gr b{font-size:13px;font-weight:700}
 .c{aspect-ratio:1;border-radius:4px;background:rgba(255,255,255,.12)}
 .c:nth-child(4n+2){background:rgba(255,255,255,.22)}
@@ -85,6 +85,7 @@ h2{font-size:15px;font-weight:700;margin:20px 0 8px;opacity:.85}
 <div class="chips" id="styles"></div>
 <h2>Lyd</h2>
 <div class="chips" id="kits"></div>
+<p id="kitinfo" style="font-size:14px;opacity:.8;margin:8px 0 0"></p>
 
 <style>
 .ctl{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px 20px;margin-top:6px}
@@ -117,6 +118,7 @@ input[type=range]{width:100%;accent-color:var(--acc);height:32px}
     <li>Bruk hodetelefoner, så mikrofonen ikke hører trommene og forveksler dem med gitaren.</li>
     <li>Start med 4–6 tydelige anslag på slagene. Trommene kommer inn på neste slag.</li>
     <li>Står trommene ett slag feil i takten, trykk «Skyv takten ett slag».</li>
+    <li>«Ekte, myk» bruker kantslag og shaker, og passer godt til akustisk gitar.</li>
     <li>Finner den dobbelt eller halvt tempo, juster med − / + eller trykk takten noen ganger.</li>
   </ul>
 </div>
@@ -131,8 +133,12 @@ const STY={
   funk:{n:'Funk',K:'x.x....x..x.....',S:'....x..g.g..x..g',H:'xgxgxgxgxgxgxgxg'},
   halv:{n:'Halvtakt',K:'x.........x.....',S:'........X.......',H:'x.x.x.x.x.x.x.x.'},
   disco:{n:'Disco',K:'x...x...x...x...',S:'....x.......x...',H:'x...x...x...x...',O:'..x...x...x...x.'},
-  ballade:{n:'Ballade',K:'x.......x.....x.',S:'....x.......x...',H:'x...x...x...x...'}
+  ballade:{n:'Ballade',K:'x.......x.....x.',S:'....x.......x...',H:'x...x...x...x...'},
+  country:{n:'Country',K:'x.......x.......',S:'....x.......x...',H:'..x...x...x...x.',T:'....x.......x...'},
+  train:{n:'Train beat',K:'x.......x.......',S:'ggxgXgxgggxgXgxg'},
+  folk:{n:'Folk',K:'x.....x...x.....',R:'....x.......x...',M:'xgxgxgxgxgxgxgxg'}
 };
+const LANES=[['K','Kick'],['S','Skarp'],['R','Kantslag'],['H','Hihat'],['T','Tamburin'],['M','Shaker']];
 const VEL={X:1,x:.8,g:.35};
 let style='rock',bpm=100,vol=.8,sens=.55;
 let ctx=null,master=null,nbuf=null,an=null,fbuf=null,prev=null,stream=null,detT=null;
@@ -140,7 +146,7 @@ let playing=false,listening=false,step=0,nextT=0,bar=0,corr=0,beats=[],vis=[];
 let onsets=[],fh=[],lastOn=0,peak=0,level=0,haveTempo=false,pend=0,pendN=0,taps=[];
 let gFlash=0,bFlash=0,curCol=-1;
 
-let bus=null,kit='akustisk';
+let bus=null,kit='ekte';
 function initAudio(){
   if(ctx) return;
   ctx=new (window.AudioContext||window.webkitAudioContext)();
@@ -149,7 +155,7 @@ function initAudio(){
   const d=nbuf.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;
   // warm chain: bus -> lowpass -> soft tape-like saturation -> master -> gentle compressor
   bus=ctx.createGain();
-  const lp=ctx.createBiquadFilter();lp.type='lowpass';lp.frequency.value=9000;lp.Q.value=.5;
+  const lp=ctx.createBiquadFilter();lp.type='lowpass';lp.frequency.value=11000;lp.Q.value=.5;
   const sat=ctx.createWaveShaper(),cu=new Float32Array(1024);
   for(let i=0;i<1024;i++){const x=i/511.5-1;cu[i]=Math.tanh(1.6*x)/Math.tanh(1.6)}sat.curve=cu;
   master=ctx.createGain();master.gain.value=vol;
@@ -158,8 +164,9 @@ function initAudio(){
   // small wooden room
   const len=Math.floor(sr*1.1),ir=ctx.createBuffer(2,len,sr);
   for(let ch=0;ch<2;ch++){const b=ir.getChannelData(ch);let y=0;for(let i=0;i<len;i++){y+=((Math.random()*2-1)-y)*.35;b[i]=y*Math.exp(-i/(sr*.22))}}
-  const cv=ctx.createConvolver();cv.buffer=ir;const wet=ctx.createGain();wet.gain.value=.22;
+  const cv=ctx.createConvolver();cv.buffer=ir;const wet=ctx.createGain();wet.gain.value=.15;
   bus.connect(cv);cv.connect(wet);wet.connect(master);
+  loadSamples();
 }
 function env(g,t,p,dec,a){a=a||.002;g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(p,t+a);g.gain.exponentialRampToValueAtTime(.0005,t+a+dec)}
 function tone(t,v,f0,f1,sw,dec,type,a){const o=ctx.createOscillator(),g=ctx.createGain();o.type=type||'sine';o.frequency.setValueAtTime(f0,t);o.frequency.exponentialRampToValueAtTime(f1,t+sw);env(g,t,v,dec,a);o.connect(g).connect(bus);o.start(t);o.stop(t+(a||.002)+dec+.05);return g}
@@ -184,7 +191,38 @@ const KITS={
     O:(t,v)=>nz(t,v*.13,.16,5200,1.2,'bandpass',.02,9000),
     C:(t,v)=>nz(t,v*.12,.5,5500,1,'bandpass',.03,9000)}
 };
+// Real drum samples: AVL Drumkits by Glen MacArthur (CC BY-SA)
+const SN=['kick','snare','stick','hat','ohat','crash','ride','tamb','shaker','tom','floor'];
+const BUF={};let smpState='';
+function loadSamples(){
+  if(smpState)return;smpState='laster';kitInfo();
+  Promise.all(SN.flatMap(n=>['2','4'].map(async l=>{try{
+    const r=await fetch('samples/'+n+'-'+l+'.mp3');if(!r.ok)throw 0;
+    const ab=await r.arrayBuffer();
+    BUF[n+l]=await new Promise((res,rej)=>ctx.decodeAudioData(ab,res,rej));
+  }catch(e){}}))).then(()=>{smpState=Object.keys(BUF).length?'ok':'feil';kitInfo()});
+}
+function sp(n,t,v,g0){
+  const b=BUF[n+(v>=.7?'4':'2')]||BUF[n+'4']||BUF[n+'2'];if(!b)return null;
+  const s=ctx.createBufferSource();s.buffer=b;s.playbackRate.value=.985+Math.random()*.03;
+  const g=ctx.createGain();g.gain.setValueAtTime(Math.min(1.2,g0*(.25+.75*v)),t);
+  s.connect(g).connect(bus);s.start(t);return g;
+}
+const S2=(n,g,fb)=>(t,v)=>sp(n,t,v,g)||KITS.akustisk[fb](t,v);
+KITS.ekte={n:'Ekte trommer',K:S2('kick',.9,'K'),S:S2('snare',.7,'S'),R:S2('stick',.6,'R'),H:S2('hat',.5,'H'),O:S2('ohat',.4,'O'),T:S2('tamb',.35,'T'),M:S2('shaker',.4,'M'),C:S2('crash',.45,'C'),F1:S2('tom',.6,'F1'),F2:S2('floor',.65,'F2')};
+KITS.myk={n:'Ekte, myk',K:S2('kick',.75,'K'),S:S2('stick',.6,'R'),R:S2('stick',.5,'R'),H:S2('shaker',.4,'M'),O:S2('tamb',.3,'T'),T:S2('tamb',.3,'T'),M:S2('shaker',.4,'M'),C:S2('ride',.35,'C'),F1:S2('tom',.45,'F1'),F2:S2('floor',.5,'F2')};
+for(const k of ['akustisk','kost','cajon']){const K=KITS[k];
+  K.R=K.R||((t,v)=>{tone(t,v*.35,1800,1700,.01,.025,'triangle');nz(t,v*.2,.03,2200,2)});
+  K.T=K.T||((t,v)=>nz(t,v*.12,.12,7000,2,'bandpass',.003,12000));
+  K.M=K.M||K.H;
+  K.F1=K.F1||((t,v)=>tone(t,v*.7,180,120,.1,.3));
+  K.F2=K.F2||((t,v)=>tone(t,v*.8,120,80,.1,.4));
+}
+KITS.akustisk.hide=true;
+function kitInfo(){const e=$('kitinfo');if(!e)return;
+  e.textContent=KITS[kit].hide||kit==='kost'||kit==='cajon'?'Syntetisk lyd laget i nettleseren.':smpState==='laster'?'Laster trommelyder …':smpState==='feil'?'Fant ikke trommelydene her, bruker syntetisk lyd i stedet.':'Ekte trommer: AVL Drumkits av Glen MacArthur (CC BY-SA).'}
 const j=v=>v*(.88+Math.random()*.2);
+const lane=(k,t,v)=>KITS[kit][k](t,j(v));
 let openG=null;
 function kick(t,v){KITS[kit].K(t,j(v))}
 function snare(t,v){KITS[kit].S(t,j(v))}
@@ -197,12 +235,15 @@ function play(i,t){
   t+=Math.random()*.006;
   const P=STY[style],fill=$('fill').checked;
   if(fill&&i===0&&bar%8===0) crash(t,.8);
-  if(fill&&bar%8===7&&i>=12){snare(t,.45+(i-12)*.15);if(i===12)kick(t,.8);return}
+  if(fill&&bar%8===7&&i>=12){lane(i<14?'F1':'F2',t,.6+(i-12)*.12);if(i===12)kick(t,.8);return}
   let v;
-  if(at(P.K,i)||at(P.S,i)){hits.push(t+lat());if(hits.length>8)hits.shift()}
+  if(at(P.K,i)||at(P.S,i)||at(P.R,i)){hits.push(t+lat());if(hits.length>8)hits.shift()}
   if(v=at(P.K,i))kick(t,v);
   if(v=at(P.S,i))snare(t,v);
+  if(v=at(P.R,i))lane('R',t,v);
   if(v=at(P.O,i))ohat(t,v);else if(v=at(P.H,i))hat(t,v);
+  if(v=at(P.T,i))lane('T',t,v);
+  if(v=at(P.M,i))lane('M',t,v);
 }
 function tick(){
   if(!playing) return;
@@ -359,9 +400,9 @@ $('sens').oninput=e=>{sens=+e.target.value};
 
 const cells=[];
 function grid(){
-  const P=STY[style],rows=[['Kick',P.K],['Skarp',P.S],['Hihat',P.H]];
-  $('grid').innerHTML=rows.map(([n,s],r)=>'<div class="gr"><b>'+n+'</b>'+Array.from({length:16},(_,i)=>{
-    const o=r===2&&at(P.O,i),v=at(s,i);
+  const P=STY[style],rows=LANES.filter(([k])=>P[k]||(k==='H'&&P.O));
+  $('grid').innerHTML=rows.map(([k,n])=>'<div class="gr"><b>'+n+'</b>'+Array.from({length:16},(_,i)=>{
+    const o=k==='H'&&at(P.O,i),v=at(P[k],i);
     return '<div class="c'+(o?' o':v>=1?' v1':v>=.8?' v2':v?' v3':'')+'" data-i="'+i+'"></div>'}).join('')+'</div>').join('');
   cells.length=0;
   for(let i=0;i<16;i++)cells.push([...$('grid').querySelectorAll('[data-i="'+i+'"]')]);
@@ -370,9 +411,9 @@ function grid(){
 function chips(){
   $('styles').innerHTML=Object.entries(STY).map(([k,s])=>'<button data-s="'+k+'" aria-pressed="'+(k===style)+'">'+s.n+'</button>').join('');
 }
-function kits(){$('kits').innerHTML=Object.entries(KITS).map(([k,s])=>'<button data-k="'+k+'" aria-pressed="'+(k===kit)+'">'+s.n+'</button>').join('')}
-$('kits').onclick=async e=>{const b=e.target.closest('button');if(!b)return;kit=b.dataset.k;kits();initAudio();try{await ctx.resume()}catch(x){}if(!playing){const t=ctx.currentTime+.05;kick(t,.9);hat(t+.25,.8);snare(t+.5,.9);hat(t+.75,.8)}};
-kits();
+function kits(){$('kits').innerHTML=['ekte','myk','kost','cajon'].map(k=>[k,KITS[k]]).map(([k,s])=>'<button data-k="'+k+'" aria-pressed="'+(k===kit)+'">'+s.n+'</button>').join('')}
+$('kits').onclick=async e=>{const b=e.target.closest('button');if(!b)return;kit=b.dataset.k;kits();kitInfo();initAudio();try{await ctx.resume()}catch(x){}if(!playing){const t=ctx.currentTime+.05;kick(t,.9);hat(t+.25,.8);snare(t+.5,.9);hat(t+.75,.8)}};
+kits();kitInfo();
 $('styles').onclick=e=>{const b=e.target.closest('button');if(!b)return;style=b.dataset.s;chips();grid()};
 chips();grid();
 
