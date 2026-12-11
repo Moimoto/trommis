@@ -38,7 +38,7 @@ header p{margin:0;font-size:14px;opacity:.8}
 .meter i{display:block;height:100%;width:0;background:#fff;transition:width .05s}
 #status{min-height:48px;margin:0 0 14px;font-size:17px}
 </style>
-<header><h1>Trommis</h1><p>Spill – trommene følger deg · v15</p></header>
+<header><h1>Trommis</h1><p>Spill – trommene følger deg · v16</p></header>
 <div class="read">
   <div class="bpm"><span id="bpm">100</span><small>BPM</small></div>
   <div class="dots"><div class="dot" id="beat" title="Takt"></div><span class="lbl">takt</span><div class="g" id="gtr" title="Gitar"></div><span class="lbl">gitar</span></div>
@@ -71,20 +71,23 @@ header p{margin:0;font-size:14px;opacity:.8}
 <p id="status">Trykk Start og spill noen akkorder. Trommene kommer inn når takten er funnet.</p>
 
 <style>
-.main{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:10px}
-#go{background:var(--warm);color:#1a0c04;box-shadow:inset 0 1px 0 rgba(255,255,255,.35);font-weight:800;font-size:20px;min-height:64px}
+.main{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:12px;align-items:center}
+#play{width:76px;height:76px;min-height:0;padding:0;border-radius:50%;background:var(--warm);color:#1a0c04;display:grid;place-items:center;box-shadow:inset 0 1px 0 rgba(255,255,255,.35),0 6px 18px rgba(232,96,28,.35)}
+#play svg{width:30px;height:30px;fill:currentColor}
+#play .ps{display:none}#play.on .pl{display:none}#play.on .ps{display:block}
+#go{background:var(--warm);color:#1a0c04;box-shadow:inset 0 1px 0 rgba(255,255,255,.35);font-weight:800;font-size:17px;min-height:64px;padding:0 10px}
 #go.stop{background:linear-gradient(160deg,#fff 0%,#f1e6dc 100%)}
-#tap{font-weight:800;font-size:18px;min-height:64px;border:2px solid var(--line);background:transparent}
+#tap{font-weight:800;font-size:17px;min-height:64px;padding:0 10px;border:2px solid var(--line);background:transparent}
 #tap:active{background:var(--warm);color:#1a0c04}
 .row{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
 .row button{flex:1 1 auto}
 </style>
 <div class="main">
   <button id="go">Start – lytt</button>
+  <button id="play" aria-label="Spill av"><svg class="pl" viewBox="0 0 24 24"><path d="M8 5.5v13a1 1 0 0 0 1.5.86l10.5-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5z"/></svg><svg class="ps" viewBox="0 0 24 24"><rect x="6" y="5" width="4.2" height="14" rx="1.2"/><rect x="13.8" y="5" width="4.2" height="14" rx="1.2"/></svg></button>
   <button id="tap">Trykk takt</button>
 </div>
 <div class="row">
-  <button id="nomic">Spill uten mikrofon</button>
   <button id="shift">Skyv takten ett slag</button>
 </div>
 
@@ -417,7 +420,7 @@ async function start(){
   try{
     stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:spk,noiseSuppression:false,autoGainControl:false}});
   }catch(e){
-    say('Mikrofonen er blokkert i denne visningen. Åpne Trommis-filen i en vanlig nettleser for å bruke mikrofonen, eller bruk «Trykk takt» og «Spill uten mikrofon» her.');
+    say('Mikrofonen er blokkert i denne visningen. Åpne Trommis-filen i en vanlig nettleser for å bruke mikrofonen, eller bruk «Trykk takt» og avspillingsknappen her.');
     return;
   }
   const src=ctx.createMediaStreamSource(stream);
@@ -435,7 +438,7 @@ function stop(){
 }
 function say(s){$('status').textContent=s}
 function ui(){
-  const go=$('go');
+  const go=$('go'),pb=$('play');pb.classList.toggle('on',playing);pb.setAttribute('aria-label',playing?'Pause':'Spill av');
   if(listening||playing){go.textContent='Stopp';go.classList.add('stop')}
   else{go.textContent='Start – lytt';go.classList.remove('stop')}
   if(playing&&listening)say('Følger deg. Hold et jevnt tempo, så justerer trommene seg etter deg.');
@@ -445,7 +448,7 @@ function ui(){
 }
 
 $('go').onclick=()=>{(listening||playing)?stop():start()};
-$('nomic').onclick=async()=>{initAudio();try{await ctx.resume()}catch(e){}if(!playing)startDrums(ctx.currentTime+.1)};
+$('play').onclick=async()=>{initAudio();try{await ctx.resume()}catch(e){}if(playing){playing=false;ui()}else startDrums(ctx.currentTime+.1)};
 // One button for tempo: tap it, then keep tapping, clapping or strumming.
 // Screen taps and mic hits both count; 4 hits set the tempo and start on the next beat.
 let clapMode=false,claps=[],lastHit=-1;
