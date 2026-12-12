@@ -5,10 +5,11 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Trommis</title>
 <meta name="claude:search" content="En trommemaskin som lytter på gitarspillet ditt via mikrofonen, finner tempoet og spiller trommebeats i takt med deg. Velg stil som rock, pop, funk, disco, halvtakt eller ballade med ekte trommelyder og analog basstromme, kost eller cajón, og country-komp som train beat, trykk takten selv eller juster BPM. Stor tempovisning og et 16-stegs trommegrid på en nesten sort flate med et svakt fiolett lys i midten, som en enkel trommemaskin eller automatisk komp.">
-<link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2064%2064%22%3E%3Crect%20width%3D%2264%22%20height%3D%2264%22%20rx%3D%2214%22%20fill%3D%22%23120a1c%22/%3E%3Ctext%20x%3D%2231%22%20y%3D%2247%22%20text-anchor%3D%22middle%22%20font-family%3D%22Kaushan%20Script%2Ccursive%22%20font-size%3D%2244%22%20fill%3D%22%23ff8a2b%22%3ET%3C/text%3E%3C/svg%3E">
+<link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2064%2064%22%3E%3Crect%20width%3D%2264%22%20height%3D%2264%22%20rx%3D%2214%22%20fill%3D%22%23120a1c%22/%3E%3Ctext%20x%3D%2230%22%20y%3D%2248%22%20text-anchor%3D%22middle%22%20font-family%3D%22serif%22%20font-style%3D%22italic%22%20font-weight%3D%22700%22%20font-size%3D%2246%22%20fill%3D%22%23f4ece4%22%3ET%3C/text%3E%3C/svg%3E">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;700;800&family=Kaushan+Script&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Yuji+Boku&text=Trommis&display=block" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;700;800&display=swap" rel="stylesheet">
 <style>
 :root{color-scheme:light dark;--bg:#050308;--ink:#fff;--acc:#ff8a2b;--warm:linear-gradient(160deg,#ffb15c 0%,#ff8a2b 55%,#e8601c 100%);--soft:rgba(255,255,255,.12);--line:rgba(255,255,255,.35)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
@@ -25,7 +26,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--acc);outline-of
 <main>
 <style>
 header{display:flex;justify-content:space-between;align-items:baseline;gap:12px}
-h1{margin:0;font:400 46px/1.1 'Kaushan Script',cursive;letter-spacing:.01em;background:var(--warm);-webkit-background-clip:text;background-clip:text;color:transparent;padding:0 .12em 0 0}
+h1{margin:0;font:italic 400 52px/1.15 'Yuji Boku',serif;letter-spacing:.02em;color:#f4ece4;-webkit-text-stroke:3.4px #f4ece4;filter:url(#ink)}
 .read{display:grid;grid-template-columns:1fr auto;align-items:center;gap:12px;margin:20px 0 8px}
 .bpm{font-size:clamp(88px,26vw,150px);font-weight:800;line-height:.9;letter-spacing:-.04em;font-variant-numeric:tabular-nums}
 .bpm small{font-size:18px;letter-spacing:0;font-weight:700;margin-left:6px;opacity:.8}
@@ -38,7 +39,7 @@ h1{margin:0;font:400 46px/1.1 'Kaushan Script',cursive;letter-spacing:.01em;back
 .meter{height:8px;background:var(--soft);border-radius:4px;overflow:hidden;margin:6px 0 10px}
 .meter i{display:block;height:100%;width:0;background:#fff;transition:width .05s}
 </style>
-<header><h1>Trommis</h1></header>
+<header><svg width="0" height="0" style="position:absolute" aria-hidden="true"><filter id="ink" x="-5%" y="-20%" width="110%" height="140%"><feTurbulence type="fractalNoise" baseFrequency="0.7" numOctaves="3" seed="4" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="3" xChannelSelector="R" yChannelSelector="G"/></filter></svg><h1>Trommis</h1></header>
 <div class="read">
   <div class="bpm"><span id="bpm">100</span><small>BPM</small></div>
   <div class="dots"><div class="dot" id="beat" title="Takt"></div><span class="lbl">takt</span><div class="g" id="gtr" title="Gitar"></div><span class="lbl">gitar</span></div>
