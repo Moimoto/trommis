@@ -163,11 +163,13 @@ main{padding-bottom:calc(96px + env(safe-area-inset-bottom))}
   <ul>
     <li>Beaten fortsetter når skjermen slås av. På iPhone kan iOS likevel stoppe den – da kan du heller la «Hold skjermen på» stå på.</li>
     <li>Slå på mikrofonen og slå an 4 ganger på slagene – knappen teller ned 4, 3, 2, 1, og trommene starter i det tempoet. Slutter du å spille, stopper trommene etter 2 takter med et siste slag, og nedtellingen starter på nytt. Dette kan slås av under Innstillinger.</li>
+    <li>Den lille «gitar»-ringen lyser mens appen hører at gitaren klinger. Slokner den i 2 takter, stopper trommene.</li>
     <li>Bruk hodetelefoner, så mikrofonen ikke hører trommene og forveksler dem med gitaren.</li>
     <li>Vil du bestemme tempoet selv: trykk «Trykk takt» og fortsett med å trykke, klappe eller slå an – 4 slag til sammen. Trommene starter på neste slag.</li>
     <li>«Ekte, myk» bruker kantslag og shaker, og passer godt til akustisk gitar.</li>
     <li>Vil du styre tempoet selv, dra i glideren eller bruk −/+ (hold inne for å gå fort). Da står den på «Manuelt» og venter på at du spiller før trommene starter. Trykk på knappen for å gå tilbake til «Auto».</li>
   </ul>
+  <p style="font-size:13px;opacity:.6;margin:16px 0 0">Versjon 35</p>
 </div>
 </section>
 <nav class="bar" aria-label="Meny"><button data-sh="stil" aria-pressed="false" aria-label="Stil"><svg viewBox="0 0 24 24"><path d="M9 18V6l11-2v12"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/></svg><span>Stil</span></button><button data-sh="lyd" aria-pressed="false" aria-label="Lyd"><svg viewBox="0 0 24 24"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path d="M15.5 9a4 4 0 0 1 0 6M18.5 6.5a7.5 7.5 0 0 1 0 11"/></svg><span>Lyd</span></button><button data-sh="inst" aria-pressed="false" aria-label="Innstillinger"><svg viewBox="0 0 24 24"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg><span>Innstillinger</span></button><button data-sh="hjelp" aria-pressed="false" aria-label="Hjelp"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.7.3-1 .9-1 1.6v.6"/><circle cx="12" cy="17.3" r=".6" fill="currentColor"/></svg><span>Hjelp</span></button></nav>
@@ -442,7 +444,6 @@ function onOnset(t){
     micUI();return;
   }
   if(isLeak(t))return;
-  lastGuitar=t;
   onsets.push(t);while(onsets.length&&t-onsets[0]>10)onsets.shift();
   if(!manual&&$('follow').checked)estimate();
   phase(t);
@@ -451,6 +452,20 @@ setInterval(()=>{if(cin.length&&ctx&&ctx.currentTime-cin[cin.length-1]>2.5){cin=
 
 // Onset detection on raw samples: rise in high-frequency energy, in dB, per 256-sample hop
 let xp=0,hist=[],nfl=1e-6,proc=null,heard=0;
+// Is a guitar ringing? Sustained, tonal energy (peaky spectrum) in 180–1500 Hz.
+// Drums are short and noisy, so they don't count; this decides when to auto-stop.
+let gan=null,gbuf=null,pc=0,eFl=1e-9,presN=0,guitarOn=false;
+function presence(){
+  if(!gan)return;gan.getFloatFrequencyData(gbuf);
+  const bw=ctx.sampleRate/gan.fftSize,a=Math.round(180/bw),z=Math.round(1500/bw);
+  let E=0,sl=0,n=0;
+  for(let i=a;i<z;i++){const q=Math.pow(10,gbuf[i]/10)+1e-14;E+=q;sl+=Math.log(q);n++}
+  const F=Math.exp(sl/n)/(E/n);
+  const loud=E>eFl*10&&E>1e-9,on=loud&&F<.38;
+  if(!loud)eFl=E<eFl?E:eFl*1.01;
+  presN=on?presN+1:0;guitarOn=presN>=4;
+  if(guitarOn)lastGuitar=ctx.currentTime;
+}
 function process(e){
   const x=e.inputBuffer.getChannelData(0),n=x.length,H=256,sr=ctx.sampleRate,now=ctx.currentTime;
   let mx=0;
@@ -467,6 +482,7 @@ function process(e){
     if(rise>thr&&hi>gate&&t-lastOn>.09){lastOn=t;heard++;onOnset(t)}
   }
   level=mx;
+  if(++pc%3===0)presence();
 }
 
 async function start(){
@@ -481,7 +497,12 @@ async function start(){
   const src=ctx.createMediaStreamSource(stream);
   proc=ctx.createScriptProcessor(1024,1,1);
   const mute=ctx.createGain();mute.gain.value=0;
-  src.connect(proc);proc.connect(mute);mute.connect(ctx.destination);
+  // Only the guitar's range reaches the detectors: cut kick (<150 Hz) and hats/cymbals (>2.5 kHz)
+  const hp=ctx.createBiquadFilter();hp.type='highpass';hp.frequency.value=150;hp.Q.value=.7;
+  const lo=ctx.createBiquadFilter();lo.type='lowpass';lo.frequency.value=2500;lo.Q.value=.7;
+  src.connect(hp);hp.connect(lo);lo.connect(proc);proc.connect(mute);mute.connect(ctx.destination);
+  gan=ctx.createAnalyser();gan.fftSize=4096;gan.smoothingTimeConstant=0;lo.connect(gan);gbuf=new Float32Array(gan.frequencyBinCount);
+  eFl=1e-9;presN=0;guitarOn=false;
   proc.onaudioprocess=process;
   onsets=[];hist=[];nfl=1e-6;heard=0;haveTempo=false;cin=[];leak=[];leakD=null;listening=true;ui();wakeOn();
 }
@@ -611,7 +632,7 @@ function frame(){
   $('bpm').textContent=Math.round(bpm);
   if(!sliding&&+ts.value!==Math.round(bpm))ts.value=Math.round(bpm);
   const nowp=performance.now();
-  $('gtr').classList.toggle('on',nowp-gFlash<110);
+  $('gtr').classList.toggle('on',nowp-gFlash<110||(listening&&guitarOn));
   const db=10*Math.log10(level+1e-10);
   $('lvl').style.width=Math.max(0,Math.min(100,(db+60)/60*100))+'%';
   if(listening&&!playing&&!clapMode)say(heard?'Lytter … hørte '+heard+' anslag'+(onsets.length>=4?' – finner takten …':''):'Lytter … spill 4–6 tydelige anslag på slagene.');
