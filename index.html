@@ -155,6 +155,7 @@ main{padding-bottom:calc(96px + env(safe-area-inset-bottom))}
   <label>Følsomhet for gitaren <input type="range" id="sens" min="0" max="1" step=".01" value=".55"></label>
   <label class="chk"><input type="checkbox" id="wake" checked> Hold skjermen på</label>
   <label class="chk"><input type="checkbox" id="follow"> Følg tempoendringer mens trommene spiller</label>
+  <label class="chk"><input type="checkbox" id="autostop" checked> Stopp trommene 4 takter etter at jeg slutter å spille</label>
   <label class="chk"><input type="checkbox" id="spk"> Jeg bruker høyttaler, ikke hodetelefoner</label>
 </div>
 
@@ -163,6 +164,7 @@ main{padding-bottom:calc(96px + env(safe-area-inset-bottom))}
 <div class="tips">
   <ul>
     <li>Beaten fortsetter når skjermen slås av. På iPhone kan iOS likevel stoppe den – da kan du heller la «Hold skjermen på» stå på.</li>
+    <li>Slutter du å spille, stopper trommene etter 4 takter med et siste slag. Begynner du å spille igjen, kommer de tilbake etter noen anslag. Dette kan slås av under Innstillinger.</li>
     <li>Bruk hodetelefoner, så mikrofonen ikke hører trommene og forveksler dem med gitaren.</li>
     <li>Vil du bestemme tempoet selv: trykk «Trykk takt» og fortsett med å trykke, klappe eller slå an – 4 slag til sammen. Trommene starter på neste slag.</li>
     <li>Start med 4–6 tydelige anslag på slagene. Trommene kommer inn på neste slag.</li>
@@ -320,6 +322,10 @@ function tick(){
   const sp=60/bpm/4;
   const LA=document.hidden?1.2:.12;
   while(nextT<ctx.currentTime+LA){
+    // Auto stop: 4 bars without guitar -> final crash + kick on the "1", then stop
+    if(step===0&&listening&&$('autostop').checked&&nextT-lastGuitar>=16*60/bpm+.05){
+      crash(nextT,.7);kick(nextT,.9);playing=false;onsets=[];setTimeout(ui,0);break;
+    }
     play(step,nextT);
     if(step%4===0){beats.push(nextT);if(beats.length>16)beats.shift()}
     vis.push([nextT,step]);if(vis.length>64)vis.shift();
@@ -361,7 +367,7 @@ function lat(){return ctx.outputLatency||ctx.baseLatency||0}
 function startDrums(anchor){
   const p=60/bpm;let t=anchor;
   while(t<ctx.currentTime+.05)t+=p;
-  nextT=t;step=0;bar=0;corr=0;beats=[];vis=[];playing=true;offs=0;offN=0;bpm0=bpm;
+  nextT=t;step=0;bar=0;corr=0;beats=[];vis=[];playing=true;offs=0;offN=0;bpm0=bpm;lastGuitar=Math.max(lastGuitar,ctx.currentTime);
   wakeOn();
   ui();
 }
@@ -404,9 +410,11 @@ function estimate(){
   else{pend=cand;pendN=1}
 }
 
+let lastGuitar=0;
 function onOnset(t){
   if(clapMode){clapHit(t);return}
   if(playing&&$('spk').checked&&hits.some(h=>t-h>-.01&&t-h<.09))return;
+  lastGuitar=t;
   onsets.push(t);while(onsets.length&&t-onsets[0]>10)onsets.shift();
   gFlash=performance.now();
   if(!manual&&(!playing||$('follow').checked))estimate();
@@ -547,7 +555,7 @@ function wakeOff(){if(wl){wl.release().catch(()=>{});wl=null}}
 $('wake').onchange=e=>{e.target.checked&&(playing||listening)?wakeOn():wakeOff()};
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&(playing||listening))wakeOn()});
 $('ana').onchange=async()=>{initAudio();try{await ctx.resume()}catch(x){}if(!playing){const t=ctx.currentTime+.05;kick(t,.9);kick(t+.5,.9)}};
-for(const id of ['fill','cym']){const el=$(id);
+for(const id of ['fill','cym','autostop']){const el=$(id);
   try{const v=localStorage.getItem('trommis-'+id);if(v!==null)el.checked=v==='1'}catch(e){}
   el.addEventListener('change',()=>{try{localStorage.setItem('trommis-'+id,el.checked?'1':'0')}catch(e){}})}
 $('vol').oninput=e=>{vol=+e.target.value;if(master)master.gain.value=vol};
