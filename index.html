@@ -76,6 +76,7 @@ h1{font-size:34px;line-height:1.05;margin:0;font-weight:800}
 #play .ps{display:none}#play.on .pl{display:none}#play.on .ps{display:block}
 #go{background:transparent;border:2px solid var(--line);color:var(--ink);min-height:64px;padding:0;display:grid;place-items:center}
 #go svg{width:28px;height:28px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+#go .cnt{font-size:30px;font-weight:800;line-height:1;font-variant-numeric:tabular-nums}
 #go.stop{border-color:var(--acc);color:var(--acc);background:rgba(255,138,43,.12)}
 #tap{font-weight:800;font-size:17px;min-height:64px;padding:0 10px;border:2px solid var(--line);background:transparent}
 #tap:active{background:var(--warm);color:#1a0c04}
@@ -152,7 +153,7 @@ main{padding-bottom:calc(96px + env(safe-area-inset-bottom))}
   <label>Følsomhet for gitaren <input type="range" id="sens" min="0" max="1" step=".01" value=".55"></label>
   <label class="chk"><input type="checkbox" id="wake" checked> Hold skjermen på</label>
   <label class="chk"><input type="checkbox" id="follow"> Følg tempoendringer mens trommene spiller</label>
-  <label class="chk"><input type="checkbox" id="autostop" checked> Stopp trommene 4 takter etter at jeg slutter å spille</label>
+  <label class="chk"><input type="checkbox" id="autostop" checked> Stopp trommene 2 takter etter at jeg slutter å spille</label>
   <label class="chk"><input type="checkbox" id="spk"> Jeg bruker høyttaler, ikke hodetelefoner</label>
 </div>
 
@@ -161,10 +162,9 @@ main{padding-bottom:calc(96px + env(safe-area-inset-bottom))}
 <div class="tips">
   <ul>
     <li>Beaten fortsetter når skjermen slås av. På iPhone kan iOS likevel stoppe den – da kan du heller la «Hold skjermen på» stå på.</li>
-    <li>Slutter du å spille, stopper trommene etter 4 takter med et siste slag. Begynner du å spille igjen, kommer de tilbake etter noen anslag. Dette kan slås av under Innstillinger.</li>
+    <li>Slå på mikrofonen og slå an 4 ganger på slagene – knappen teller ned 4, 3, 2, 1, og trommene starter i det tempoet. Slutter du å spille, stopper trommene etter 2 takter med et siste slag, og nedtellingen starter på nytt. Dette kan slås av under Innstillinger.</li>
     <li>Bruk hodetelefoner, så mikrofonen ikke hører trommene og forveksler dem med gitaren.</li>
     <li>Vil du bestemme tempoet selv: trykk «Trykk takt» og fortsett med å trykke, klappe eller slå an – 4 slag til sammen. Trommene starter på neste slag.</li>
-    <li>Start med 4–6 tydelige anslag på slagene. Trommene kommer inn på neste slag.</li>
     <li>«Ekte, myk» bruker kantslag og shaker, og passer godt til akustisk gitar.</li>
     <li>Vil du styre tempoet selv, dra i glideren eller bruk −/+ (hold inne for å gå fort). Da står den på «Manuelt» og venter på at du spiller før trommene starter. Trykk på knappen for å gå tilbake til «Auto».</li>
   </ul>
@@ -302,10 +302,11 @@ const at=(s,i)=>VEL[(s||'')[i]]||0;
 function play(i,t){
   t+=Math.random()*.006;
   const P=STY[style],fill=$('fill').checked;
-  if($('cym').checked&&i===0&&bar%8===0) crash(t,.8);
+  const cymNow=$('cym').checked&&i===0&&bar%8===0,fillNow=fill&&bar%8===7&&i>=12;
+  if(cymNow||fillNow||['K','S','R','H','O','T','M'].some(k=>at(P[k],i))){hits.push(t);if(hits.length>48)hits.shift()}
+  if(cymNow) crash(t,.8);
   if(fill&&bar%8===7&&i>=12){lane(i<14?'F1':'F2',t,.6+(i-12)*.12);if(i===12)kick(t,.8);return}
   let v;
-  if(at(P.K,i)||at(P.S,i)||at(P.R,i)){hits.push(t+lat());if(hits.length>8)hits.shift()}
   if(v=at(P.K,i))kick(t,v);
   if(v=at(P.S,i))snare(t,v);
   if(v=at(P.R,i))lane('R',t,v);
@@ -319,7 +320,7 @@ function tick(){
   const LA=document.hidden?1.2:.12;
   while(nextT<ctx.currentTime+LA){
     // Auto stop: 4 bars without guitar -> final crash + kick on the "1", then stop
-    if(step===0&&listening&&$('autostop').checked&&nextT-lastGuitar>=16*60/bpm+.05){
+    if(step===0&&listening&&$('autostop').checked&&nextT-lastGuitar>=8*60/bpm+.05){
       crash(nextT,.7);kick(nextT,.9);playing=false;onsets=[];setTimeout(ui,0);break;
     }
     play(step,nextT);
@@ -407,17 +408,46 @@ function estimate(){
 }
 
 let lastGuitar=0;
+// Our own drums leak from the speaker into the mic at a fixed delay after each hit.
+// Learn that delay (it is far more regular than a human strum) and ignore hits there.
+let leak=[],leakD=null;
+function isLeak(t){
+  let h=null;for(let k=hits.length-1;k>=0;k--){if(hits[k]<=t+.02){h=hits[k];break}}
+  if(h===null)return false;
+  const e=t-h;if(e<-.02||e>.3)return false;
+  leak.push(e);if(leak.length>60)leak.shift();
+  if(leak.length>=10){const b={};let best=0;for(const x of leak){const k=Math.round(x/.006);b[k]=(b[k]||0)+1;if(b[k]>best){best=b[k];leakD=k*.006}}
+    if(best<leak.length*.4)leakD=null}
+  return leakD!==null&&Math.abs(e-leakD)<.014;
+}
+// Count-in: before the drums play, 4 strums (or claps) on the beat set the tempo
+let cin=[];
+const MIC='<svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21M8.5 21h7"/></svg>';
+let micShown='';
+function micUI(){
+  const g=$('go'),h=listening&&!playing&&!clapMode?'<span class="cnt">'+(4-cin.length)+'</span>':MIC;
+  if(h!==micShown){g.innerHTML=h;micShown=h}
+}
 function onOnset(t){
   if(clapMode){clapHit(t);return}
-  if(playing&&$('spk').checked&&hits.some(h=>t-h>-.01&&t-h<.09))return;
+  gFlash=performance.now();
+  if(!playing){
+    if(cin.length&&t-cin[cin.length-1]>2.5)cin=[];
+    cin.push(t);
+    if(cin.length>=4){
+      if(!manual){const d=[];for(let i=1;i<cin.length;i++)d.push(cin[i]-cin[i-1]);d.sort((a,b)=>a-b);
+        let b=60/d[1];while(b<50)b*=2;while(b>220)b/=2;bpm=bpm0=b;haveTempo=true}
+      cin=[];onsets=[];startDrums(t);
+    }
+    micUI();return;
+  }
+  if(isLeak(t))return;
   lastGuitar=t;
   onsets.push(t);while(onsets.length&&t-onsets[0]>10)onsets.shift();
-  gFlash=performance.now();
-  if(!manual&&(!playing||$('follow').checked))estimate();
-  if(playing)phase(t);
-  else if(manual&&onsets.length>=4)startDrums(t);
-  else if(haveTempo&&onsets.length>=6)startDrums(t);
+  if(!manual&&$('follow').checked)estimate();
+  phase(t);
 }
+setInterval(()=>{if(cin.length&&ctx&&ctx.currentTime-cin[cin.length-1]>2.5){cin=[];micUI()}},250);
 
 // Onset detection on raw samples: rise in high-frequency energy, in dB, per 256-sample hop
 let xp=0,hist=[],nfl=1e-6,proc=null,heard=0;
@@ -453,7 +483,7 @@ async function start(){
   const mute=ctx.createGain();mute.gain.value=0;
   src.connect(proc);proc.connect(mute);mute.connect(ctx.destination);
   proc.onaudioprocess=process;
-  onsets=[];hist=[];nfl=1e-6;heard=0;haveTempo=false;listening=true;ui();wakeOn();
+  onsets=[];hist=[];nfl=1e-6;heard=0;haveTempo=false;cin=[];leak=[];leakD=null;listening=true;ui();wakeOn();
 }
 function stop(){
   playing=false;listening=false;wakeOff();clapMode=false;claps=[];clapUI();
@@ -463,6 +493,7 @@ function stop(){
 }
 function say(s){const e=$('status');if(e)e.textContent=s}
 function ui(){
+  micUI();
   const go=$('go'),pb=$('play');pb.classList.toggle('on',playing);pb.setAttribute('aria-label',playing?'Pause':'Spill av');
   go.classList.toggle('stop',listening);go.setAttribute('aria-pressed',String(listening));go.setAttribute('aria-label',listening?'Slå av mikrofonen':'Lytt på gitaren');
   if(playing&&listening)say('Følger deg. Hold et jevnt tempo, så justerer trommene seg etter deg.');
