@@ -91,8 +91,11 @@ h1{font-size:34px;line-height:1.05;margin:0;font-weight:800}
 </div>
 
 <style>
-.grid{margin:22px 0 6px;padding:12px;border-radius:16px;background:var(--soft);display:grid;gap:5px;cursor:pointer}
-.gh{display:flex;justify-content:space-between;font-size:13px;margin-bottom:4px}.gh b{font-weight:700}.gh span{opacity:.6}
+.grid{margin:22px 0 6px;padding:14px 12px 12px;border-radius:16px;background:var(--soft);display:grid;gap:5px}
+.gh{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:8px}
+.gh b{font-size:24px;font-weight:800;line-height:1.1}
+.eb{display:flex;align-items:center;gap:6px;min-height:40px;padding:0 14px;border-radius:20px;background:rgba(255,255,255,.12);font-size:14px;font-weight:700;flex:none}
+.eb svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .gr{display:grid;grid-template-columns:64px repeat(16,minmax(0,1fr));gap:3px;align-items:center}
 .gr b{font-size:13px;font-weight:700}
 .c{aspect-ratio:1;border-radius:4px;background:rgba(255,255,255,.12)}
@@ -101,7 +104,7 @@ h1{font-size:34px;line-height:1.05;margin:0;font-weight:800}
 .c.o{background:var(--acc)}
 .c.now{outline:2px solid var(--acc);outline-offset:1px}
 </style>
-<div class="grid" id="grid" role="button" tabindex="0" aria-label="Rediger beat"></div>
+<div class="grid" id="grid"></div>
 
 <style>
 .chips{display:flex;flex-wrap:wrap;gap:8px}
@@ -187,7 +190,7 @@ main{padding-bottom:calc(96px + env(safe-area-inset-bottom))}
     <li>«Ekte, myk» bruker kantslag og shaker, og passer godt til akustisk gitar.</li>
     <li>Vil du styre tempoet selv, dra i glideren eller bruk −/+ (hold inne for å gå fort). Da står den på «Manuelt» og venter på at du spiller før trommene starter. Trykk på knappen for å gå tilbake til «Auto».</li>
   </ul>
-  <p style="font-size:13px;opacity:.6;margin:16px 0 0">Versjon 36</p>
+  <p style="font-size:13px;opacity:.6;margin:16px 0 0">Versjon 37</p>
 </div>
 </section>
 <nav class="bar" aria-label="Meny"><button data-sh="stil" aria-pressed="false" aria-label="Stil"><svg viewBox="0 0 24 24"><path d="M9 18V6l11-2v12"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/></svg><span>Stil</span></button><button data-sh="lyd" aria-pressed="false" aria-label="Lyd"><svg viewBox="0 0 24 24"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path d="M15.5 9a4 4 0 0 1 0 6M18.5 6.5a7.5 7.5 0 0 1 0 11"/></svg><span>Lyd</span></button><button data-sh="inst" aria-pressed="false" aria-label="Innstillinger"><svg viewBox="0 0 24 24"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg><span>Innstillinger</span></button><button data-sh="hjelp" aria-pressed="false" aria-label="Hjelp"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.7.3-1 .9-1 1.6v.6"/><circle cx="12" cy="17.3" r=".6" fill="currentColor"/></svg><span>Hjelp</span></button></nav>
@@ -631,7 +634,7 @@ $('sens').oninput=e=>{sens=+e.target.value};
 const cells=[];
 function grid(){
   const P=STY[style],rows=LANES.filter(([k])=>P[k]||(k==='H'&&P.O));
-  $('grid').innerHTML='<div class="gh"><b>'+P.n+'</b><span>Trykk for å endre beat ›</span></div>'+rows.map(([k,n])=>'<div class="gr"><b>'+n+'</b>'+Array.from({length:16},(_,i)=>{
+  $('grid').innerHTML='<div class="gh"><b>'+P.n+'</b><button class="eb" id="editbeat"><svg viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/></svg>'+(style==='egen'?'Juster beat':'Lag eget beat')+'</button></div>'+rows.map(([k,n])=>'<div class="gr"><b>'+n+'</b>'+Array.from({length:16},(_,i)=>{
     const o=k==='H'&&at(P.O,i),v=at(P[k],i);
     return '<div class="c'+(o?' o':v>=1?' v1':v>=.8?' v2':v?' v3':'')+'" data-i="'+i+'"></div>'}).join('')+'</div>').join('');
   cells.length=0;
@@ -703,8 +706,7 @@ function endDrag(e){
 $('wheels').addEventListener('pointerup',endDrag);
 $('wheels').addEventListener('pointercancel',()=>{drag=null});
 function openBeat(){wheels();openSheet('beat')}
-$('grid').onclick=openBeat;
-$('grid').onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();openBeat()}};
+$('grid').onclick=e=>{if(e.target.closest('#editbeat'))openBeat()};
 $('tobeat').onclick=openBeat;
 
 function frame(){
