@@ -72,8 +72,7 @@ h1{font-size:34px;line-height:1.05;margin:0;font-weight:800}
 .main{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:12px;align-items:center}
 #play{width:76px;height:76px;min-height:0;padding:0;border-radius:50%;background:var(--warm);color:#1a0c04;display:grid;place-items:center;box-shadow:inset 0 1px 0 rgba(255,255,255,.35),0 6px 18px rgba(232,96,28,.35)}
 #play svg{width:30px;height:30px;fill:currentColor}
-#play .ps,#play2 .ps{display:none}#play.on .pl,#play2.on .pl{display:none}#play.on .ps,#play2.on .ps{display:block}
-#play2{width:44px;height:44px;min-height:0;padding:0;border-radius:50%;background:var(--warm);color:#1a0c04;display:grid;place-items:center}#play2 svg{width:20px;height:20px;fill:currentColor}
+#play .ps{display:none}#play.on .pl{display:none}#play.on .ps{display:block}
 #go{background:transparent;border:2px solid var(--line);color:var(--ink);min-height:64px;padding:0;display:grid;place-items:center}
 #go svg{width:28px;height:28px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 #go .cnt{font-size:30px;font-weight:800;line-height:1;font-variant-numeric:tabular-nums}
@@ -93,8 +92,7 @@ h1{font-size:34px;line-height:1.05;margin:0;font-weight:800}
 .grid{margin:22px 0 6px;padding:14px 12px 12px;border-radius:16px;background:var(--soft);display:grid;gap:5px}
 .gh{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:8px}
 .gh b{font-size:24px;font-weight:800;line-height:1.1}
-.eb{display:flex;align-items:center;gap:6px;min-height:40px;padding:0 14px;border-radius:20px;background:rgba(255,255,255,.12);font-size:14px;font-weight:700;flex:none}
-.eb svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+
 .gr{display:grid;grid-template-columns:64px repeat(16,minmax(0,1fr));gap:3px;align-items:center}
 .gr b{font-size:13px;font-weight:700}
 .c{aspect-ratio:1;border-radius:4px;background:rgba(255,255,255,.12)}
@@ -140,7 +138,6 @@ main{padding-bottom:calc(96px + env(safe-area-inset-bottom))}
 <div class="scrim" id="scrim" hidden></div>
 <section class="sheet" id="sh-stil" hidden aria-label="Stil"><div class="sh-h"><h2>Stil</h2><button class="sh-x" aria-label="Lukk">✕</button></div>
 <div class="chips" id="styles"></div>
-<button id="tobeat" style="margin-top:10px;width:100%">Lag ditt eget beat</button>
 <div style="display:flex;flex-wrap:wrap;gap:4px 20px;margin-top:8px">
   <label class="chk"><input type="checkbox" id="fill" checked> Break hver 8. takt</label>
   <label class="chk"><input type="checkbox" id="cym" checked> Cymbal etter breaket</label>
@@ -172,24 +169,20 @@ main{padding-bottom:calc(96px + env(safe-area-inset-bottom))}
 .wd.on{fill:var(--acc)}.wd.now{stroke:#fff;stroke-width:2.5}
 .wc{fill:rgba(255,255,255,.08)}
 .wt{fill:#fff;font:800 15px Archivo,sans-serif;text-anchor:middle;pointer-events:none}
-.bh{font-size:14px;opacity:.75;margin:12px 0 0}
 </style>
-<section class="sheet" id="sh-beat" hidden aria-label="Lag beat"><div class="sh-h"><h2>Lag beat</h2><div style="display:flex;gap:8px;align-items:center"><button id="play2" aria-label="Spill av"><svg class="pl" viewBox="0 0 24 24"><path d="M8 5.5v13a1 1 0 0 0 1.5.86l10.5-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5z"/></svg><svg class="ps" viewBox="0 0 24 24"><rect x="6" y="5" width="4.2" height="14" rx="1.2"/><rect x="13.8" y="5" width="4.2" height="14" rx="1.2"/></svg></button><button class="sh-x" aria-label="Lukk">✕</button></div></div>
-<div id="wheels" class="wheels"></div>
-<p class="bh">Drei rundt et hjul for flere eller færre slag. Trykk på et punkt for å slå det av eller på, og i midten for å flytte mønsteret ett steg. Beatet lagres som «Eget» under Stil.</p>
-</section>
 <section class="sheet" id="sh-hjelp" hidden aria-label="Hjelp"><div class="sh-h"><h2>Hjelp</h2><button class="sh-x" aria-label="Lukk">✕</button></div>
 <div class="tips">
   <ul>
     <li>Beaten fortsetter når skjermen slås av. På iPhone kan iOS likevel stoppe den – da kan du heller la «Hold skjermen på» stå på.</li>
     <li>Slå på mikrofonen og slå an 4 ganger på slagene – knappen teller ned 4, 3, 2, 1, og trommene starter i det tempoet. Slutter du å spille, stopper trommene etter 2 takter med et siste slag, og nedtellingen starter på nytt. Dette kan slås av under Innstillinger.</li>
     <li>Den lille «gitar»-ringen lyser mens appen hører at gitaren klinger. Slokner den i 2 takter, stopper trommene.</li>
+    <li>Lag ditt eget beat med hjulene på forsiden: drei rundt et hjul for flere eller færre slag, trykk på et punkt for å slå det av eller på, og trykk i midten for å flytte mønsteret ett steg. Beatet lagres som «Eget» under Stil.</li>
     <li>Bruk hodetelefoner, så mikrofonen ikke hører trommene og forveksler dem med gitaren.</li>
     <li>Vil du bestemme tempoet selv: trykk «Trykk takt» og fortsett med å trykke, klappe eller slå an – 4 slag til sammen. Trommene starter på neste slag.</li>
     <li>«Ekte, myk» bruker kantslag og shaker, og passer godt til akustisk gitar.</li>
     <li>Vil du styre tempoet selv, dra i glideren eller bruk −/+ (hold inne for å gå fort). Da står den på «Manuelt» og venter på at du spiller før trommene starter. Trykk på knappen for å gå tilbake til «Auto».</li>
   </ul>
-  <p style="font-size:13px;opacity:.6;margin:16px 0 0">Versjon 40</p>
+  <p style="font-size:13px;opacity:.6;margin:16px 0 0">Versjon 41</p>
 </div>
 </section>
 <nav class="bar" aria-label="Meny"><button data-sh="stil" aria-pressed="false" aria-label="Stil"><svg viewBox="0 0 24 24"><path d="M9 18V6l11-2v12"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/></svg><span>Stil</span></button><button data-sh="lyd" aria-pressed="false" aria-label="Lyd"><svg viewBox="0 0 24 24"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path d="M15.5 9a4 4 0 0 1 0 6M18.5 6.5a7.5 7.5 0 0 1 0 11"/></svg><span>Lyd</span></button><button data-sh="inst" aria-pressed="false" aria-label="Innstillinger"><svg viewBox="0 0 24 24"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg><span>Innstillinger</span></button><button data-sh="hjelp" aria-pressed="false" aria-label="Hjelp"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.7.3-1 .9-1 1.6v.6"/><circle cx="12" cy="17.3" r=".6" fill="currentColor"/></svg><span>Hjelp</span></button></nav>
@@ -563,7 +556,7 @@ function stop(){
 function say(s){const e=$('status');if(e)e.textContent=s}
 function ui(){
   micUI();
-  const go=$('go'),pb=$('play');pb.classList.toggle('on',playing);$('play2').classList.toggle('on',playing);pb.setAttribute('aria-label',playing?'Pause':'Spill av');
+  const go=$('go'),pb=$('play');pb.classList.toggle('on',playing);pb.setAttribute('aria-label',playing?'Pause':'Spill av');
   go.classList.toggle('stop',listening);go.setAttribute('aria-pressed',String(listening));go.setAttribute('aria-label',listening?'Slå av mikrofonen':'Lytt på gitaren');
   if(playing&&listening)say('Følger deg. Hold et jevnt tempo, så justerer trommene seg etter deg.');
   else if(playing)say('Spiller uten mikrofon. Trykk takten for å justere tempo og slag.');
@@ -579,7 +572,6 @@ function micOff(){
   if(!playing)wakeOff();ui();
 }
 $('go').onclick=()=>{listening?micOff():start()};
-$('play2').onclick=()=>$('play').onclick();
 $('play').onclick=async()=>{initAudio();try{await ctx.resume()}catch(e){}if(playing){playing=false;ui()}else startDrums(ctx.currentTime+.1)};
 // One button for tempo: tap it, then keep tapping, clapping or strumming.
 // Screen taps and mic hits both count; 4 hits set the tempo and start on the next beat.
@@ -661,7 +653,7 @@ $('sens').oninput=e=>{sens=+e.target.value};
 const cells=[];
 function grid(){
   const P=STY[style],g=$('grid');
-  const head='<b>'+P.n+'</b><button class="eb" id="editbeat"><svg viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/></svg>'+(style==='egen'?'Juster beat':'Lag eget beat')+'</button>';
+  const head='<b>'+P.n+'</b>';
   if(!$('mwheels')){g.innerHTML='<div class="gh" id="ghead">'+head+'</div><div class="wheels" id="mwheels"></div>';renderWheels('mwheels')}
   else{$('ghead').innerHTML=head;WL.forEach(([k])=>paintWheel(k))}
   cells.length=0;for(let i=0;i<16;i++)cells.push([]);
@@ -674,7 +666,7 @@ function chips(){
 function kits(){$('kits').innerHTML=['ekte','myk','kost','cajon'].map(k=>[k,KITS[k]]).map(([k,s])=>'<button data-k="'+k+'" aria-pressed="'+(k===kit)+'">'+s.n+'</button>').join('')}
 $('kits').onclick=async e=>{const b=e.target.closest('button');if(!b)return;kit=b.dataset.k;kits();kitInfo();initAudio();try{await ctx.resume()}catch(x){}if(!playing){const t=ctx.currentTime+.05;kick(t,.9);hat(t+.25,.8);snare(t+.5,.9);hat(t+.75,.8)}};
 kits();kitInfo();
-$('styles').onclick=e=>{const b=e.target.closest('button');if(!b)return;style=b.dataset.s;chips();grid();if(!$('sh-beat').hidden)wheels()};
+$('styles').onclick=e=>{const b=e.target.closest('button');if(!b)return;style=b.dataset.s;chips();grid()};
 // Beat editor: one wheel per drum (16 steps round the ring).
 // Drag round the ring = more/fewer hits spread evenly; tap a dot = toggle; tap the middle = shift one step.
 const WL=[['K','Kick'],['S','Skarp'],['H','Hihat']],wrot={K:0,S:0,H:0};
@@ -698,7 +690,6 @@ function paintWheel(k){
     sv.querySelector('.wt').textContent=n}
 }
 function renderWheels(id){$(id).innerHTML=WL.map(([k,n])=>'<div class="wh">'+wheelSVG(k)+'<span>'+n+'</span></div>').join('');WL.forEach(([k])=>paintWheel(k))}
-function wheels(){renderWheels('wheels')}
 function density(k,dir){
   const s=lane16(k);let n=0;for(const c of s)if(VEL[c])n++;
   const m=Math.max(0,Math.min(16,n+dir));if(m===n)return;
@@ -728,18 +719,15 @@ function endDrag(e){
   let i=Math.round((Math.atan2(dy,dx)+Math.PI/2)/(2*Math.PI)*16);i=((i%16)+16)%16;
   setLane(g.k,s.slice(0,i)+(VEL[s[i]]?'.':hv(g.k,i))+s.slice(i+1));
 }
-for(const el of [$('wheels'),$('grid')]){
+for(const el of [$('grid')]){
   el.addEventListener('pointerdown',e=>{if(e.target.closest('.wheels svg'))wDown(e)});
   el.addEventListener('pointermove',wMove);el.addEventListener('pointerup',endDrag);
   el.addEventListener('pointercancel',()=>{drag=null});
 }
-function openBeat(){wheels();openSheet('beat')}
-$('grid').onclick=e=>{if(e.target.closest('#editbeat'))openBeat()};
-$('tobeat').onclick=openBeat;
 chips();grid();
 
 // Home-screen apps keep an old copy of the page: look for a newer version and load it
-const APPV=40;
+const APPV=41;
 async function checkUpdate(){
   try{const r=await fetch('./?nocache='+Date.now(),{cache:'no-store'});const t=await r.text();
     const m=t.match(/const APPV=(\d+);/);
