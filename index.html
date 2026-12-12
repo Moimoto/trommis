@@ -38,7 +38,7 @@ header p{margin:0;font-size:14px;opacity:.8}
 .meter i{display:block;height:100%;width:0;background:#fff;transition:width .05s}
 #status{min-height:48px;margin:0 0 14px;font-size:17px}
 </style>
-<header><h1>Trommis</h1><p>Spill – trommene følger deg · v23</p></header>
+<header><h1>Trommis</h1><p>Spill – trommene følger deg · v24</p></header>
 <div class="read">
   <div class="bpm"><span id="bpm">100</span><small>BPM</small></div>
   <div class="dots"><div class="dot" id="beat" title="Takt"></div><span class="lbl">takt</span><div class="g" id="gtr" title="Gitar"></div><span class="lbl">gitar</span></div>
@@ -68,7 +68,7 @@ header p{margin:0;font-size:14px;opacity:.8}
   </div>
 </div>
 <div class="meter"><i id="lvl"></i></div>
-<p id="status">Trykk Start og spill noen akkorder. Trommene kommer inn når takten er funnet.</p>
+<p id="status">Trykk Auto og spill noen akkorder. Trommene kommer inn når takten er funnet.</p>
 
 <style>
 .main{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:12px;align-items:center}
@@ -83,7 +83,7 @@ header p{margin:0;font-size:14px;opacity:.8}
 .row button{flex:1 1 auto}
 </style>
 <div class="main">
-  <button id="go">Start – lytt</button>
+  <button id="go">Auto</button>
   <button id="play" aria-label="Spill av"><svg class="pl" viewBox="0 0 24 24"><path d="M8 5.5v13a1 1 0 0 0 1.5.86l10.5-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5z"/></svg><svg class="ps" viewBox="0 0 24 24"><rect x="6" y="5" width="4.2" height="14" rx="1.2"/><rect x="13.8" y="5" width="4.2" height="14" rx="1.2"/></svg></button>
   <button id="tap">Trykk takt</button>
 </div>
@@ -444,11 +444,11 @@ function say(s){$('status').textContent=s}
 function ui(){
   const go=$('go'),pb=$('play');pb.classList.toggle('on',playing);pb.setAttribute('aria-label',playing?'Pause':'Spill av');
   if(listening||playing){go.textContent='Stopp';go.classList.add('stop')}
-  else{go.textContent='Start – lytt';go.classList.remove('stop')}
+  else{go.textContent='Auto';go.classList.remove('stop')}
   if(playing&&listening)say('Følger deg. Hold et jevnt tempo, så justerer trommene seg etter deg.');
   else if(playing)say('Spiller uten mikrofon. Trykk takten for å justere tempo og slag.');
   else if(listening)say('Lytter … spill 4–6 tydelige anslag på slagene.');
-  else say('Trykk Start og spill noen akkorder. Trommene kommer inn når takten er funnet.');
+  else say('Trykk Auto og spill noen akkorder. Trommene kommer inn når takten er funnet.');
 }
 
 $('go').onclick=()=>{(listening||playing)?stop():start()};
