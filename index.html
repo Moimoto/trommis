@@ -73,7 +73,8 @@ h1{font-size:34px;line-height:1.05;margin:0;font-weight:800}
 .main{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:12px;align-items:center}
 #play{width:76px;height:76px;min-height:0;padding:0;border-radius:50%;background:var(--warm);color:#1a0c04;display:grid;place-items:center;box-shadow:inset 0 1px 0 rgba(255,255,255,.35),0 6px 18px rgba(232,96,28,.35)}
 #play svg{width:30px;height:30px;fill:currentColor}
-#play .ps{display:none}#play.on .pl{display:none}#play.on .ps{display:block}
+#play .ps,#play2 .ps{display:none}#play.on .pl,#play2.on .pl{display:none}#play.on .ps,#play2.on .ps{display:block}
+#play2{width:44px;height:44px;min-height:0;padding:0;border-radius:50%;background:var(--warm);color:#1a0c04;display:grid;place-items:center}#play2 svg{width:20px;height:20px;fill:currentColor}
 #go{background:transparent;border:2px solid var(--line);color:var(--ink);min-height:64px;padding:0;display:grid;place-items:center}
 #go svg{width:28px;height:28px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 #go .cnt{font-size:30px;font-weight:800;line-height:1;font-variant-numeric:tabular-nums}
@@ -90,7 +91,8 @@ h1{font-size:34px;line-height:1.05;margin:0;font-weight:800}
 </div>
 
 <style>
-.grid{margin:22px 0 6px;padding:12px;border-radius:16px;background:var(--soft);display:grid;gap:5px}
+.grid{margin:22px 0 6px;padding:12px;border-radius:16px;background:var(--soft);display:grid;gap:5px;cursor:pointer}
+.gh{display:flex;justify-content:space-between;font-size:13px;margin-bottom:4px}.gh b{font-weight:700}.gh span{opacity:.6}
 .gr{display:grid;grid-template-columns:64px repeat(16,minmax(0,1fr));gap:3px;align-items:center}
 .gr b{font-size:13px;font-weight:700}
 .c{aspect-ratio:1;border-radius:4px;background:rgba(255,255,255,.12)}
@@ -99,7 +101,7 @@ h1{font-size:34px;line-height:1.05;margin:0;font-weight:800}
 .c.o{background:var(--acc)}
 .c.now{outline:2px solid var(--acc);outline-offset:1px}
 </style>
-<div class="grid" id="grid"></div>
+<div class="grid" id="grid" role="button" tabindex="0" aria-label="Rediger beat"></div>
 
 <style>
 .chips{display:flex;flex-wrap:wrap;gap:8px}
@@ -136,6 +138,7 @@ main{padding-bottom:calc(96px + env(safe-area-inset-bottom))}
 <div class="scrim" id="scrim" hidden></div>
 <section class="sheet" id="sh-stil" hidden aria-label="Stil"><div class="sh-h"><h2>Stil</h2><button class="sh-x" aria-label="Lukk">✕</button></div>
 <div class="chips" id="styles"></div>
+<button id="tobeat" style="margin-top:10px;width:100%">Lag ditt eget beat</button>
 <div style="display:flex;flex-wrap:wrap;gap:4px 20px;margin-top:8px">
   <label class="chk"><input type="checkbox" id="fill" checked> Break hver 8. takt</label>
   <label class="chk"><input type="checkbox" id="cym" checked> Cymbal etter breaket</label>
@@ -158,6 +161,21 @@ main{padding-bottom:calc(96px + env(safe-area-inset-bottom))}
 </div>
 
 </section>
+<style>
+#wheels{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.wh{display:grid;justify-items:center;gap:4px;font-size:14px;font-weight:700}
+.wh svg{width:100%;max-width:140px;touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none}
+.wr{fill:none;stroke:rgba(255,255,255,.1);stroke-width:12}
+.wd{fill:rgba(255,255,255,.22)}.wd.q{fill:rgba(255,255,255,.4)}
+.wd.on{fill:var(--acc)}.wd.now{stroke:#fff;stroke-width:2.5}
+.wc{fill:rgba(255,255,255,.08)}
+.wt{fill:#fff;font:800 15px Archivo,sans-serif;text-anchor:middle;pointer-events:none}
+.bh{font-size:14px;opacity:.75;margin:12px 0 0}
+</style>
+<section class="sheet" id="sh-beat" hidden aria-label="Lag beat"><div class="sh-h"><h2>Lag beat</h2><div style="display:flex;gap:8px;align-items:center"><button id="play2" aria-label="Spill av"><svg class="pl" viewBox="0 0 24 24"><path d="M8 5.5v13a1 1 0 0 0 1.5.86l10.5-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5z"/></svg><svg class="ps" viewBox="0 0 24 24"><rect x="6" y="5" width="4.2" height="14" rx="1.2"/><rect x="13.8" y="5" width="4.2" height="14" rx="1.2"/></svg></button><button class="sh-x" aria-label="Lukk">✕</button></div></div>
+<div id="wheels"></div>
+<p class="bh">Drei rundt et hjul for flere eller færre slag. Trykk på et punkt for å slå det av eller på, og i midten for å flytte mønsteret ett steg. Beatet lagres som «Eget» under Stil.</p>
+</section>
 <section class="sheet" id="sh-hjelp" hidden aria-label="Hjelp"><div class="sh-h"><h2>Hjelp</h2><button class="sh-x" aria-label="Lukk">✕</button></div>
 <div class="tips">
   <ul>
@@ -169,7 +187,7 @@ main{padding-bottom:calc(96px + env(safe-area-inset-bottom))}
     <li>«Ekte, myk» bruker kantslag og shaker, og passer godt til akustisk gitar.</li>
     <li>Vil du styre tempoet selv, dra i glideren eller bruk −/+ (hold inne for å gå fort). Da står den på «Manuelt» og venter på at du spiller før trommene starter. Trykk på knappen for å gå tilbake til «Auto».</li>
   </ul>
-  <p style="font-size:13px;opacity:.6;margin:16px 0 0">Versjon 35</p>
+  <p style="font-size:13px;opacity:.6;margin:16px 0 0">Versjon 36</p>
 </div>
 </section>
 <nav class="bar" aria-label="Meny"><button data-sh="stil" aria-pressed="false" aria-label="Stil"><svg viewBox="0 0 24 24"><path d="M9 18V6l11-2v12"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/></svg><span>Stil</span></button><button data-sh="lyd" aria-pressed="false" aria-label="Lyd"><svg viewBox="0 0 24 24"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path d="M15.5 9a4 4 0 0 1 0 6M18.5 6.5a7.5 7.5 0 0 1 0 11"/></svg><span>Lyd</span></button><button data-sh="inst" aria-pressed="false" aria-label="Innstillinger"><svg viewBox="0 0 24 24"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg><span>Innstillinger</span></button><button data-sh="hjelp" aria-pressed="false" aria-label="Hjelp"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.7.3-1 .9-1 1.6v.6"/><circle cx="12" cy="17.3" r=".6" fill="currentColor"/></svg><span>Hjelp</span></button></nav>
@@ -515,7 +533,7 @@ function stop(){
 function say(s){const e=$('status');if(e)e.textContent=s}
 function ui(){
   micUI();
-  const go=$('go'),pb=$('play');pb.classList.toggle('on',playing);pb.setAttribute('aria-label',playing?'Pause':'Spill av');
+  const go=$('go'),pb=$('play');pb.classList.toggle('on',playing);$('play2').classList.toggle('on',playing);pb.setAttribute('aria-label',playing?'Pause':'Spill av');
   go.classList.toggle('stop',listening);go.setAttribute('aria-pressed',String(listening));go.setAttribute('aria-label',listening?'Slå av mikrofonen':'Lytt på gitaren');
   if(playing&&listening)say('Følger deg. Hold et jevnt tempo, så justerer trommene seg etter deg.');
   else if(playing)say('Spiller uten mikrofon. Trykk takten for å justere tempo og slag.');
@@ -531,6 +549,7 @@ function micOff(){
   if(!playing)wakeOff();ui();
 }
 $('go').onclick=()=>{listening?micOff():start()};
+$('play2').onclick=()=>$('play').onclick();
 $('play').onclick=async()=>{initAudio();try{await ctx.resume()}catch(e){}if(playing){playing=false;ui()}else startDrums(ctx.currentTime+.1)};
 // One button for tempo: tap it, then keep tapping, clapping or strumming.
 // Screen taps and mic hits both count; 4 hits set the tempo and start on the next beat.
@@ -612,21 +631,81 @@ $('sens').oninput=e=>{sens=+e.target.value};
 const cells=[];
 function grid(){
   const P=STY[style],rows=LANES.filter(([k])=>P[k]||(k==='H'&&P.O));
-  $('grid').innerHTML=rows.map(([k,n])=>'<div class="gr"><b>'+n+'</b>'+Array.from({length:16},(_,i)=>{
+  $('grid').innerHTML='<div class="gh"><b>'+P.n+'</b><span>Trykk for å endre beat ›</span></div>'+rows.map(([k,n])=>'<div class="gr"><b>'+n+'</b>'+Array.from({length:16},(_,i)=>{
     const o=k==='H'&&at(P.O,i),v=at(P[k],i);
     return '<div class="c'+(o?' o':v>=1?' v1':v>=.8?' v2':v?' v3':'')+'" data-i="'+i+'"></div>'}).join('')+'</div>').join('');
   cells.length=0;
   for(let i=0;i<16;i++)cells.push([...$('grid').querySelectorAll('[data-i="'+i+'"]')]);
   curCol=-1;
 }
+try{const e=JSON.parse(localStorage.getItem('trommis-egen')||'null');if(e&&typeof e.K==='string')STY.egen=Object.assign({},e,{n:'Eget'})}catch(x){}
 function chips(){
   $('styles').innerHTML=Object.entries(STY).map(([k,s])=>'<button data-s="'+k+'" aria-pressed="'+(k===style)+'">'+s.n+'</button>').join('');
 }
 function kits(){$('kits').innerHTML=['ekte','myk','kost','cajon'].map(k=>[k,KITS[k]]).map(([k,s])=>'<button data-k="'+k+'" aria-pressed="'+(k===kit)+'">'+s.n+'</button>').join('')}
 $('kits').onclick=async e=>{const b=e.target.closest('button');if(!b)return;kit=b.dataset.k;kits();kitInfo();initAudio();try{await ctx.resume()}catch(x){}if(!playing){const t=ctx.currentTime+.05;kick(t,.9);hat(t+.25,.8);snare(t+.5,.9);hat(t+.75,.8)}};
 kits();kitInfo();
-$('styles').onclick=e=>{const b=e.target.closest('button');if(!b)return;style=b.dataset.s;chips();grid()};
+$('styles').onclick=e=>{const b=e.target.closest('button');if(!b)return;style=b.dataset.s;chips();grid();if(!$('sh-beat').hidden)wheels()};
 chips();grid();
+
+// Beat editor: one wheel per drum (16 steps round the ring).
+// Drag round the ring = more/fewer hits spread evenly; tap a dot = toggle; tap the middle = shift one step.
+const WL=[['K','Kick'],['S','Skarp'],['H','Hihat']],wrot={K:0,S:0,H:0};
+const hv=(k,i)=>k==='H'&&i%2?'g':'x';
+function lane16(k){return (STY[style][k]||'').padEnd(16,'.').slice(0,16)}
+function ensureEgen(){
+  if(style==='egen')return;
+  const P=STY[style],E={n:'Eget'};for(const k of ['K','S','R','H','O','T','M'])if(P[k])E[k]=P[k].padEnd(16,'.');
+  STY.egen=E;style='egen';chips();
+}
+function setLane(k,str){ensureEgen();STY.egen[k]=str;try{localStorage.setItem('trommis-egen',JSON.stringify(STY.egen))}catch(x){}grid();paintWheel(k);haptic()}
+function wheelSVG(k){
+  let h='';
+  for(let i=0;i<16;i++){const a=i/16*2*Math.PI-Math.PI/2;h+='<circle class="wd'+(i%4===0?' q':'')+'" data-i="'+i+'" cx="'+(50+38*Math.cos(a)).toFixed(1)+'" cy="'+(50+38*Math.sin(a)).toFixed(1)+'" r="4"/>'}
+  return '<svg viewBox="0 0 100 100" data-k="'+k+'" aria-label="'+k+'"><circle cx="50" cy="50" r="38" class="wr"/>'+h+'<circle cx="50" cy="50" r="19" class="wc"/><text x="50" y="55" class="wt"></text></svg>';
+}
+function paintWheel(k){
+  const sv=document.querySelector('#wheels svg[data-k="'+k+'"]');if(!sv)return;
+  const s=lane16(k);let n=0;
+  sv.querySelectorAll('.wd').forEach((d,i)=>{const v=at(s,i);if(v)n++;d.classList.toggle('on',!!v);d.setAttribute('r',v?(v>=.8?6.5:5):3.5)});
+  sv.querySelector('.wt').textContent=n;
+}
+function wheels(){$('wheels').innerHTML=WL.map(([k,n])=>'<div class="wh">'+wheelSVG(k)+'<span>'+n+'</span></div>').join('');WL.forEach(([k])=>paintWheel(k))}
+function density(k,dir){
+  const s=lane16(k);let n=0;for(const c of s)if(VEL[c])n++;
+  const m=Math.max(0,Math.min(16,n+dir));if(m===n)return;
+  let out='';for(let i=0;i<16;i++){const j=(i-wrot[k]+16)%16;out+=(j*m)%16<m?hv(k,i):'.'}
+  setLane(k,out);
+}
+let drag=null;
+$('wheels').addEventListener('pointerdown',e=>{
+  const sv=e.target.closest('svg');if(!sv)return;e.preventDefault();sv.setPointerCapture(e.pointerId);
+  const r=sv.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2;
+  drag={k:sv.dataset.k,sv,cx,cy,sc:r.width/100,x0:e.clientX,y0:e.clientY,a:Math.atan2(e.clientY-cy,e.clientX-cx),acc:0,moved:false};
+});
+$('wheels').addEventListener('pointermove',e=>{
+  if(!drag)return;
+  if(Math.hypot(e.clientX-drag.x0,e.clientY-drag.y0)>8)drag.moved=true;
+  const a=Math.atan2(e.clientY-drag.cy,e.clientX-drag.cx);let d=a-drag.a;
+  if(d>Math.PI)d-=2*Math.PI;if(d<-Math.PI)d+=2*Math.PI;drag.a=a;
+  if(!drag.moved)return;
+  drag.acc+=d;const st=2*Math.PI/16;
+  while(drag.acc>st){drag.acc-=st;density(drag.k,1)}
+  while(drag.acc<-st){drag.acc+=st;density(drag.k,-1)}
+});
+function endDrag(e){
+  if(!drag)return;const g=drag;drag=null;if(g.moved)return;
+  const dx=e.clientX-g.cx,dy=e.clientY-g.cy,dist=Math.hypot(dx,dy)/g.sc,s=lane16(g.k);
+  if(dist<22){wrot[g.k]=(wrot[g.k]+1)%16;setLane(g.k,s[15]+s.slice(0,15));return}
+  let i=Math.round((Math.atan2(dy,dx)+Math.PI/2)/(2*Math.PI)*16);i=((i%16)+16)%16;
+  setLane(g.k,s.slice(0,i)+(VEL[s[i]]?'.':hv(g.k,i))+s.slice(i+1));
+}
+$('wheels').addEventListener('pointerup',endDrag);
+$('wheels').addEventListener('pointercancel',()=>{drag=null});
+function openBeat(){wheels();openSheet('beat')}
+$('grid').onclick=openBeat;
+$('grid').onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();openBeat()}};
+$('tobeat').onclick=openBeat;
 
 function frame(){
   $('bpm').textContent=Math.round(bpm);
@@ -642,6 +721,8 @@ function frame(){
     if(col!==curCol){
       if(curCol>=0)cells[curCol].forEach(c=>c.classList.remove('now'));
       if(col>=0){cells[col].forEach(c=>c.classList.add('now'));if(col%4===0)bFlash=nowp}
+      if(!$('sh-beat').hidden){for(const d of document.querySelectorAll('#wheels .wd.now'))d.classList.remove('now');
+        if(col>=0)for(const d of document.querySelectorAll('#wheels .wd[data-i="'+col+'"]'))d.classList.add('now')}
       curCol=col;
     }
   }else if(curCol>=0){cells[curCol].forEach(c=>c.classList.remove('now'));curCol=-1}
