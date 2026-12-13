@@ -206,7 +206,7 @@ main{padding-bottom:calc(96px + env(safe-area-inset-bottom))}
     <li>«Ekte, myk» bruker kantslag og shaker, og passer godt til akustisk gitar.</li>
     <li>Vil du styre tempoet selv, dra i glideren eller bruk −/+ (hold inne for å gå fort). Da står den på «Manuelt» og venter på at du spiller før trommene starter. Trykk på knappen for å gå tilbake til «Auto».</li>
   </ul>
-  <p style="font-size:13px;opacity:.6;margin:16px 0 0">Versjon 67</p>
+  <p style="font-size:13px;opacity:.6;margin:16px 0 0">Versjon 68</p>
 </div>
 </section>
 <nav class="bar" aria-label="Meny"><button data-sh="stil" aria-pressed="false" aria-label="Stil"><svg viewBox="0 0 24 24"><path d="M9 18V6l11-2v12"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/></svg><span>Stil</span></button><button data-sh="lyd" aria-pressed="false" aria-label="Lyd"><svg viewBox="0 0 24 24"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path d="M15.5 9a4 4 0 0 1 0 6M18.5 6.5a7.5 7.5 0 0 1 0 11"/></svg><span>Lyd</span></button><button data-sh="inst" aria-pressed="false" aria-label="Innstillinger"><svg viewBox="0 0 24 24"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg><span>Innstillinger</span></button><button data-sh="hjelp" aria-pressed="false" aria-label="Hjelp"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.7.3-1 .9-1 1.6v.6"/><circle cx="12" cy="17.3" r=".6" fill="currentColor"/></svg><span>Hjelp</span></button></nav>
@@ -225,7 +225,8 @@ const STY={
   country:{n:'Country',K:'x.......x.......',S:'....x.......x...',H:'..x...x...x...x.',T:'....x.......x...'},
   train:{n:'Marsj',K:'X...x...X...x...',S:'X.gxX.x.X.gxXgxg'},
   folk:{n:'Folk',K:'x.....x...x.....',R:'....x.......x...',M:'xgxgxgxgxgxgxgxg'},
-  latin:{n:'Latin',V:'x..x..x...x.x...',M:'XgxgXgxgXgxgXgxg',Q:'g.g.X.g.g.g.x.x.',U:'.......x......x.',nocym:true},
+  latin:{n:'Son',V:'..x.x...x..x..x.',N:'xgxgxg.gxgxgxg.g',D:'......X.......X.',M:'XxXxXxXxXxXxXxXx',nocym:true,half:true,fill:['N','D']},
+  salsa:{n:'Salsa',V:'..x.x...x..x..x.',P:'x.x.xx.xx.xx.x.x',Q:'g.X.g.x.g.X.g.x.',U:'.......x.......x',nocym:true,half:true,fill:['I','I']},
   rap:{n:'Rap',K:'X.....x...X..x..',S:'....X.......X..g',H:'x.g.x.g.x.gxx.g.',O:'..............x.',sw:.16}
 };
 const LANES=[['K','Kick'],['S','Skarp'],['R','Kantslag'],['H','Hihat'],['T','Tamburin'],['M','Shaker']];
@@ -306,7 +307,7 @@ const KITS={
     C:(t,v)=>nz(t,v*.12,.5,5500,1,'bandpass',.03,9000)}
 };
 // Real drum samples: AVL Drumkits by Glen MacArthur (CC BY-SA)
-const SN=['kick','snare','stick','hat','ohat','crash','ride','tamb','shaker','tom','floor','conga','tumba','clave'];
+const SN=['kick','snare','stick','hat','ohat','crash','ride','tamb','shaker','tom','floor','conga','tumba','clave','bongoh','bongol','wood'];
 const BUF={};let smpState='';
 function loadSamples(){
   if(smpState)return;smpState='laster';kitInfo();
@@ -323,8 +324,8 @@ function sp(n,t,v,g0){
   s.connect(g).connect(bus);s.start(t);return g;
 }
 const S2=(n,g,fb)=>(t,v)=>sp(n,t,v,g)||KITS.akustisk[fb](t,v);
-KITS.ekte={n:'Ekte trommer',K:S2('kick',.9,'K'),S:S2('snare',.7,'S'),R:S2('stick',.6,'R'),H:S2('hat',.5,'H'),O:S2('ohat',.4,'O'),T:S2('tamb',.35,'T'),M:S2('shaker',.4,'M'),C:S2('crash',.45,'C'),F1:S2('tom',.6,'F1'),F2:S2('floor',.65,'F2'),Q:S2('conga',.6,'Q'),U:S2('tumba',.7,'U'),V:S2('clave',.45,'V')};
-KITS.myk={n:'Ekte, myk',K:S2('kick',.75,'K'),S:S2('stick',.6,'R'),R:S2('stick',.5,'R'),H:S2('shaker',.4,'M'),O:S2('tamb',.3,'T'),T:S2('tamb',.3,'T'),M:S2('shaker',.4,'M'),C:S2('ride',.35,'C'),F1:S2('tom',.45,'F1'),F2:S2('floor',.5,'F2'),Q:S2('conga',.5,'Q'),U:S2('tumba',.6,'U'),V:S2('clave',.38,'V')};
+KITS.ekte={n:'Ekte trommer',K:S2('kick',.9,'K'),S:S2('snare',.7,'S'),R:S2('stick',.6,'R'),H:S2('hat',.5,'H'),O:S2('ohat',.4,'O'),T:S2('tamb',.35,'T'),M:S2('shaker',.4,'M'),C:S2('crash',.45,'C'),F1:S2('tom',.6,'F1'),F2:S2('floor',.65,'F2'),Q:S2('conga',.6,'Q'),U:S2('tumba',.7,'U'),V:S2('clave',.45,'V'),N:S2('bongoh',.55,'N'),D:S2('bongol',.6,'D'),P:S2('wood',.4,'P'),I:(t,v)=>KITS.akustisk.I(t,v)};
+KITS.myk={n:'Ekte, myk',K:S2('kick',.75,'K'),S:S2('stick',.6,'R'),R:S2('stick',.5,'R'),H:S2('shaker',.4,'M'),O:S2('tamb',.3,'T'),T:S2('tamb',.3,'T'),M:S2('shaker',.4,'M'),C:S2('ride',.35,'C'),F1:S2('tom',.45,'F1'),F2:S2('floor',.5,'F2'),Q:S2('conga',.5,'Q'),U:S2('tumba',.6,'U'),V:S2('clave',.38,'V'),N:S2('bongoh',.45,'N'),D:S2('bongol',.5,'D'),P:S2('wood',.32,'P'),I:(t,v)=>KITS.akustisk.I(t,v)};
 for(const k of ['akustisk','kost','cajon']){const K=KITS[k];
   K.R=K.R||((t,v)=>{tone(t,v*.35,1800,1700,.01,.025,'triangle');nz(t,v*.2,.03,2200,2)});
   K.T=K.T||((t,v)=>nz(t,v*.12,.12,7000,2,'bandpass',.003,12000));
@@ -334,10 +335,15 @@ for(const k of ['akustisk','kost','cajon']){const K=KITS[k];
   K.Q=K.Q||((t,v)=>{tone(t,v*.55,360,320,.04,.22);nz(t,v*.12,.02,2500,1)});
   K.U=K.U||((t,v)=>{tone(t,v*.6,230,200,.05,.3);nz(t,v*.1,.02,1800,1)});
   K.V=K.V||((t,v)=>tone(t,v*.35,2500,2450,.01,.07));
+  K.N=K.N||((t,v)=>{tone(t,v*.5,520,470,.03,.15);nz(t,v*.12,.02,3000,1)});
+  K.D=K.D||((t,v)=>{tone(t,v*.55,380,340,.03,.2);nz(t,v*.1,.02,2500,1)});
+  K.P=K.P||((t,v)=>{tone(t,v*.3,1900,1800,.01,.04,'triangle');nz(t,v*.15,.025,3500,3)});
+  // timbales: bright, ringing metal-shell drum (no free recordings found, so synthesized)
+  K.I=K.I||((t,v)=>{tone(t,v*.45,640,580,.02,.32,'triangle');tone(t,v*.22,1310,1180,.02,.22);nz(t,v*.22,.1,3800,1.2)});
 }
 KITS.akustisk.hide=true;
 function kitInfo(){const e=$('kitinfo');if(!e)return;
-  e.textContent=KITS[kit].hide||kit==='kost'||kit==='cajon'?'Syntetisk lyd laget i nettleseren.':smpState==='laster'?'Laster trommelyder …':smpState==='feil'?'Fant ikke trommelydene her, bruker syntetisk lyd i stedet.':'Ekte trommer: AVL Drumkits av Glen MacArthur (CC BY-SA). Congas og claves: VCSL (CC0).'}
+  e.textContent=KITS[kit].hide||kit==='kost'||kit==='cajon'?'Syntetisk lyd laget i nettleseren.':smpState==='laster'?'Laster trommelyder …':smpState==='feil'?'Fant ikke trommelydene her, bruker syntetisk lyd i stedet.':'Ekte trommer: AVL Drumkits av Glen MacArthur (CC BY-SA). Congas, bongos, claves og cáscara: VCSL (CC0).'}
 const j=v=>v*(.88+Math.random()*.2);
 const lane=(k,t,v)=>KITS[kit][k](t,j(v));
 let openG=null;
@@ -405,11 +411,11 @@ function play(i,t){
   t+=Math.random()*.006;
   const P=STY[style],fill=$('fill').checked;
   const cymNow=$('cym').checked&&!P.nocym&&i===0&&bar%8===0,fillNow=fill&&bar%8===7&&i>=12;
-  if(cymNow||fillNow||['K','S','R','H','O','T','M','Q','U','V'].some(k=>at(P[k],i))){hits.push(t);if(hits.length>48)hits.shift()}
+  if(cymNow||fillNow||['K','S','R','H','O','T','M','Q','U','V','P','N','D'].some(k=>at(P[k],i))){hits.push(t);if(hits.length>48)hits.shift()}
   const on=k=>P[k]&&!muted[k];
   if(cymNow&&!muted.H){crash(t,.8);wev(2,t,1)}
-  const fillMuted=P.S?muted.S:P.R?muted.R:P.Q?muted.Q:false;
-  if(fill&&bar%8===7&&i>=12){const fv=.6+(i-12)*.12;if(!fillMuted){if(P.Q)lane(i<14?'Q':'U',t,fv);else lane(i<14?'F1':'F2',t,fv);wev(1,t,fv);tone_(t,.42)}if(i===12&&!muted.K){kick(t,.8);wev(0,t,.8);tone_(t,.42)}return}
+  const fillMuted=P.fill?muted[P.fill[0]]&&muted[P.fill[1]]:P.S?muted.S:P.R?muted.R:false;
+  if(fill&&bar%8===7&&i>=12){const fv=.6+(i-12)*.12;if(!fillMuted){const F=P.fill||['F1','F2'];lane(i<14?F[0]:F[1],t,fv);wev(1,t,fv);tone_(t,.42)}if(i===12&&!muted.K){kick(t,.8);wev(0,t,.8);tone_(t,.42)}return}
   let v;
   if(on('K')&&(v=at(P.K,i))){wev(0,t,v);kick(t,v);tone_(t,.42)}
   if(on('S')&&(v=at(P.S,i))){wev(1,t,v);snare(t,v);tone_(t,.22)}
@@ -421,10 +427,13 @@ function play(i,t){
   if(on('Q')&&(v=at(P.Q,i))){wev(1,t,v);lane('Q',t,v);tone_(t,.3)}
   if(on('U')&&(v=at(P.U,i))){wev(0,t,v);lane('U',t,v);tone_(t,.35)}
   if(on('V')&&(v=at(P.V,i))){wev(2,t,v);lane('V',t,v);tone_(t,.1)}
+  if(on('P')&&(v=at(P.P,i))){wev(2,t,v);lane('P',t,v);tone_(t,.08)}
+  if(on('N')&&(v=at(P.N,i))){wev(1,t,v);lane('N',t,v);tone_(t,.22)}
+  if(on('D')&&(v=at(P.D,i))){wev(0,t,v);lane('D',t,v);tone_(t,.28)}
 }
 function tick(){
   if(!playing) return;
-  const sp=60/bpm/4;
+  const sp=60/bpm/(STY[style].half?2:4);
   const LA=document.hidden?1.2:.12;
   while(nextT<ctx.currentTime+LA){
     // Auto stop: 4 bars without guitar -> final crash + kick on the "1", then stop
@@ -432,7 +441,7 @@ function tick(){
       crash(nextT,.7);kick(nextT,.9);playing=false;onsets=[];setTimeout(ui,0);break;
     }
     play(step,nextT+(step%2&&STY[style].sw?STY[style].sw*sp:0));
-    if(step%4===0){beats.push(nextT);if(beats.length>16)beats.shift()}
+    if(step%(STY[style].half?2:4)===0){beats.push(nextT);if(beats.length>16)beats.shift()}
     vis.push([nextT,step]);if(vis.length>64)vis.shift();
     const c=Math.max(-sp*.3,Math.min(sp*.3,corr));corr-=c;
     nextT+=sp+c;step=(step+1)%16;if(step===0)bar++;
@@ -783,12 +792,12 @@ kits();kitInfo();
 $('styles').onclick=e=>{const b=e.target.closest('button');if(!b)return;style=b.dataset.s;chips();grid()};
 // Beat editor: one wheel per drum (16 steps round the ring).
 // Drag round the ring = more/fewer hits spread evenly; tap a dot = toggle; tap the middle = shift one step.
-const LANE_ORDER=['K','S','R','H','O','T','M','V','Q','U'],wrot={K:0,S:0,R:0,H:0,O:0,T:0,M:0,V:0,Q:0,U:0};
+const LANE_ORDER=['K','S','R','H','O','T','V','P','N','D','M','Q','U'],wrot={K:0,S:0,R:0,H:0,O:0,T:0,M:0,V:0,Q:0,U:0,P:0,N:0,D:0};
 const NAMES={
-  ekte:{K:'Kick',S:'Skarp',R:'Kantslag',H:'Hihat',O:'Åpen hihat',T:'Tamburin',M:'Maracas',V:'Claves',Q:'Conga',U:'Tumba'},
-  myk:{K:'Kick',S:'Kantslag',R:'Kantslag',H:'Maracas',O:'Tamburin',T:'Tamburin',M:'Maracas',V:'Claves',Q:'Conga',U:'Tumba'},
-  kost:{K:'Kick',S:'Kost',R:'Kantslag',H:'Sus',O:'Sus',T:'Tamburin',M:'Sus',V:'Claves',Q:'Conga',U:'Tumba'},
-  cajon:{K:'Bass',S:'Slag',R:'Kantslag',H:'Shaker',O:'Shaker',T:'Tamburin',M:'Shaker',V:'Claves',Q:'Conga',U:'Tumba'}};
+  ekte:{K:'Kick',S:'Skarp',R:'Kantslag',H:'Hihat',O:'Åpen hihat',T:'Tamburin',M:'Maracas',V:'Claves',Q:'Conga',U:'Tumba',P:'Cáscara',N:'Bongo',D:'Bongo dyp',I:'Timbal'},
+  myk:{K:'Kick',S:'Kantslag',R:'Kantslag',H:'Maracas',O:'Tamburin',T:'Tamburin',M:'Maracas',V:'Claves',Q:'Conga',U:'Tumba',P:'Cáscara',N:'Bongo',D:'Bongo dyp',I:'Timbal'},
+  kost:{K:'Kick',S:'Kost',R:'Kantslag',H:'Sus',O:'Sus',T:'Tamburin',M:'Sus',V:'Claves',Q:'Conga',U:'Tumba',P:'Cáscara',N:'Bongo',D:'Bongo dyp',I:'Timbal'},
+  cajon:{K:'Bass',S:'Slag',R:'Kantslag',H:'Shaker',O:'Shaker',T:'Tamburin',M:'Shaker',V:'Claves',Q:'Conga',U:'Tumba',P:'Cáscara',N:'Bongo',D:'Bongo dyp',I:'Timbal'}};
 function laneName(k){return (NAMES[kit]||NAMES.ekte)[k]}
 function curLanes(){const P=STY[style];return LANE_ORDER.filter(k=>typeof P[k]==='string').map(k=>[k,laneName(k)])}
 let WL=[];
@@ -796,7 +805,7 @@ const hv=(k,i)=>(k==='H'||k==='M')&&i%2?'g':'x';
 function lane16(k){return (STY[style][k]||'').padEnd(16,'.').slice(0,16)}
 function ensureEgen(){
   if(style==='egen')return;
-  const P=STY[style],E={n:'Eget',sw:P.sw||0,nocym:!!P.nocym};for(const k of LANE_ORDER)if(typeof P[k]==='string')E[k]=P[k].padEnd(16,'.');
+  const P=STY[style],E={n:'Eget',sw:P.sw||0,nocym:!!P.nocym,half:!!P.half,fill:P.fill};for(const k of LANE_ORDER)if(typeof P[k]==='string')E[k]=P[k].padEnd(16,'.');
   STY.egen=E;style='egen';chips();
 }
 function setLane(k,str){ensureEgen();STY.egen[k]=str;try{localStorage.setItem('trommis-egen',JSON.stringify(STY.egen))}catch(x){}grid();paintWheel(k);haptic()}
@@ -813,7 +822,7 @@ function paintWheel(k){
 }
 function renderWheels(id){$(id).innerHTML=WL.map(([k,n])=>'<div class="wh" data-w="'+k+'">'+wheelSVG(k)+'<button class="mu" data-m="'+k+'" aria-pressed="false" aria-label="Demp '+n+'"><svg class="on" viewBox="0 0 24 24"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path d="M15.5 9a4 4 0 0 1 0 6M18.5 6.5a7.5 7.5 0 0 1 0 11"/></svg><svg class="off" viewBox="0 0 24 24"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path d="M16 9.5l5 5M21 9.5l-5 5"/></svg><span>'+n+'</span></button></div>').join('');WL.forEach(([k])=>paintWheel(k));paintMute()}
 // Mute per drum (K = kick, S = snare/rim/fills, H = hats/tambourine/shaker/cymbal), remembered
-let muted={K:false,S:false,R:false,H:false,O:false,T:false,M:false,V:false,Q:false,U:false};
+let muted={K:false,S:false,R:false,H:false,O:false,T:false,M:false,V:false,Q:false,U:false,P:false,N:false,D:false};
 try{Object.assign(muted,JSON.parse(localStorage.getItem('trommis-mute')||'{}'))}catch(x){}
 function paintMute(){for(const [k] of WL){const b=document.querySelector('.mu[data-m="'+k+'"]');if(!b)continue;b.setAttribute('aria-pressed',String(!!muted[k]));b.closest('.wh').classList.toggle('m',!!muted[k])}}
 $('grid').addEventListener('click',e=>{const b=e.target.closest('.mu');if(!b)return;const k=b.dataset.m;muted[k]=!muted[k];
@@ -859,7 +868,7 @@ for(const el of [$('grid')]){
 chips();grid();
 
 // Home-screen apps keep an old copy of the page: look for a newer version and load it
-const APPV=67;
+const APPV=68;
 async function checkUpdate(){
   try{const r=await fetch('./?nocache='+Date.now(),{cache:'no-store'});const t=await r.text();
     const m=t.match(/const APPV=(\d+);/);
