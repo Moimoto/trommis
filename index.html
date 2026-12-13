@@ -254,7 +254,7 @@ html.noscroll::-webkit-scrollbar,html.noscroll body::-webkit-scrollbar{display:n
     <li>«Ekte, myk» bruker kantslag og shaker, og passer godt til akustisk gitar.</li>
     <li>Vil du styre tempoet selv, dra i glideren eller bruk −/+ (hold inne for å gå fort). Da står den på «Manuelt» og venter på at du spiller før trommene starter. Trykk på knappen for å gå tilbake til «Auto».</li>
   </ul>
-  <p style="font-size:13px;opacity:.6;margin:16px 0 0">Versjon 94</p>
+  <p style="font-size:13px;opacity:.6;margin:16px 0 0">Versjon 95</p>
 </div>
 </section>
 <nav class="bar" aria-label="Meny"><button data-sh="stil" aria-pressed="false" aria-label="Stil"><svg viewBox="0 0 24 24"><path d="M9 18V6l11-2v12"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/></svg><span>Stil</span></button><button data-sh="lyd" aria-pressed="false" aria-label="Lyd"><svg viewBox="0 0 24 24"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path d="M15.5 9a4 4 0 0 1 0 6M18.5 6.5a7.5 7.5 0 0 1 0 11"/></svg><span>Lyd</span></button><button data-sh="inst" aria-pressed="false" aria-label="Innstillinger"><svg viewBox="0 0 24 24"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg><span>Innstillinger</span></button><button data-sh="hjelp" aria-pressed="false" aria-label="Hjelp"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.7.3-1 .9-1 1.6v.6"/><circle cx="12" cy="17.3" r=".6" fill="currentColor"/></svg><span>Hjelp</span></button></nav>
@@ -435,7 +435,7 @@ function flip(open){
   const b=big.getBoundingClientRect(),sc=a.width/b.width,tx=a.left-b.left,ty=a.top-b.top;
   const from=`translate(${tx}px,${ty}px) scale(${sc})`;
   // make the rings come alive while they travel
-  for(const R of WR){R.e=Math.max(R.e,open?.8:.55);R.p=R.p.map(x=>x+2+Math.random()*3)}
+  if(open)for(const R of WR){R.e=Math.max(R.e,.8);R.p=R.p.map(x=>x+2+Math.random()*3)}
   sm.style.transition='opacity .15s';sm.style.opacity='0';
   if(big._an)big._an.cancel();
   if(open){
@@ -448,13 +448,15 @@ function flip(open){
       {transform:'none'}],{duration:560});
   }else{
     // glide back up into place
-    const u=.9,ou=b.width*sc*(1-u)/2,under=`translate(${tx+ou}px,${ty+ou}px) scale(${sc*u})`;
+    const at=f2=>{const o=b.width*sc*(1-f2)/2;return `translate(${tx+o}px,${ty+o}px) scale(${sc*f2})`};
+    const under=at(.88),over=at(1.025);
     big.style.opacity='1';big.style.transition='';
     big._an=big.animate([
       {transform:'none',easing:'cubic-bezier(.65,0,.35,1)'},
-      {transform:under,offset:.7,easing:'cubic-bezier(.3,.6,.3,1)'},
-      {transform:from}],{duration:480,fill:'forwards'});
-    setTimeout(()=>{for(const R of WR)R.e=Math.max(R.e,.45)},480*.7);
+      {transform:under,offset:.62,easing:'cubic-bezier(.3,0,.3,1)'},
+      {transform:over,offset:.84,easing:'cubic-bezier(.4,0,.3,1)'},
+      {transform:from}],{duration:560,fill:'forwards'});
+    for(const R of WR)R.e=Math.min(R.e,.25); // calm rings while landing, so they don't swell
     big._an.onfinish=()=>{
       sm.style.transition='opacity .2s';sm.style.opacity='1';big.style.transition='opacity .2s';big.style.opacity='0';
       setTimeout(()=>{if(f.classList.contains('on'))return;focusOn=false;f.classList.remove('vis');document.documentElement.classList.remove('noscroll');
@@ -1124,7 +1126,7 @@ for(const el of [$('grid')]){
 chips();grid();
 
 // Home-screen apps keep an old copy of the page: look for a newer version and load it
-const APPV=94;
+const APPV=95;
 async function checkUpdate(){
   try{const r=await fetch('./?nocache='+Date.now(),{cache:'no-store'});const t=await r.text();
     const m=t.match(/const APPV=(\d+);/);
