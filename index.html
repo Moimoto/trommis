@@ -85,7 +85,8 @@ h1{font-size:34px;line-height:1.05;margin:0;font-weight:800}
 #go .cnt{font-size:30px;font-weight:800;line-height:1;font-variant-numeric:tabular-nums}
 #go.stop{border-color:var(--acc);color:var(--acc);background:rgba(255,138,43,.12)}
 #tap{font-weight:800;font-size:17px;min-height:64px;padding:0 10px;border:2px solid var(--line);background:transparent}
-#tap:active{background:var(--warm);color:#1a0c04}
+#tap.fl{animation:tapfl .4s ease-out}
+@keyframes tapfl{from{background:#ff8a2b;color:#1a0c04;border-color:#ff8a2b}to{background:transparent}}
 .row{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
 .row button{flex:1 1 auto}
 </style>
@@ -205,7 +206,7 @@ main{padding-bottom:calc(96px + env(safe-area-inset-bottom))}
     <li>«Ekte, myk» bruker kantslag og shaker, og passer godt til akustisk gitar.</li>
     <li>Vil du styre tempoet selv, dra i glideren eller bruk −/+ (hold inne for å gå fort). Da står den på «Manuelt» og venter på at du spiller før trommene starter. Trykk på knappen for å gå tilbake til «Auto».</li>
   </ul>
-  <p style="font-size:13px;opacity:.6;margin:16px 0 0">Versjon 59</p>
+  <p style="font-size:13px;opacity:.6;margin:16px 0 0">Versjon 62</p>
 </div>
 </section>
 <nav class="bar" aria-label="Meny"><button data-sh="stil" aria-pressed="false" aria-label="Stil"><svg viewBox="0 0 24 24"><path d="M9 18V6l11-2v12"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/></svg><span>Stil</span></button><button data-sh="lyd" aria-pressed="false" aria-label="Lyd"><svg viewBox="0 0 24 24"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path d="M15.5 9a4 4 0 0 1 0 6M18.5 6.5a7.5 7.5 0 0 1 0 11"/></svg><span>Lyd</span></button><button data-sh="inst" aria-pressed="false" aria-label="Innstillinger"><svg viewBox="0 0 24 24"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg><span>Innstillinger</span></button><button data-sh="hjelp" aria-pressed="false" aria-label="Hjelp"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.7.3-1 .9-1 1.6v.6"/><circle cx="12" cy="17.3" r=".6" fill="currentColor"/></svg><span>Hjelp</span></button></nav>
@@ -257,6 +258,11 @@ function initAudio(){
   for(let ch=0;ch<2;ch++){const b=ir.getChannelData(ch);let y=0;for(let i=0;i<len;i++){y+=((Math.random()*2-1)-y)*.35;b[i]=y*Math.exp(-i/(sr*.22))}}
   const cv=ctx.createConvolver();cv.buffer=ir;const wet=ctx.createGain();wet.gain.value=.15;
   bus.connect(cv);cv.connect(wet);wet.connect(master);
+  // reference: our own drums in the guitar band, to tell them apart from the guitar in the mic
+  const rh=ctx.createBiquadFilter();rh.type='highpass';rh.frequency.value=150;rh.Q.value=.7;
+  const rl=ctx.createBiquadFilter();rl.type='lowpass';rl.frequency.value=2500;rl.Q.value=.7;
+  refAn=ctx.createAnalyser();refAn.fftSize=4096;refAn.smoothingTimeConstant=0;refBuf=new Float32Array(refAn.frequencyBinCount);
+  master.connect(rh);rh.connect(rl);rl.connect(refAn);
   kbus=ctx.createGain();
   const ks=ctx.createWaveShaper(),kc=new Float32Array(1024);
   for(let i=0;i<1024;i++){const x=i/511.5-1;kc[i]=Math.tanh(2.6*x)/Math.tanh(2.6)}ks.curve=kc;
@@ -351,7 +357,7 @@ function drawGtr(nowp){
   if(cv.width!==S*dpr){cv.width=cv.height=S*dpr}
   const g=cv.getContext('2d');g.setTransform(dpr,0,0,dpr,0,0);g.clearRect(0,0,S,S);
   const now=nowp/1000,dt=Math.min(.1,now-(GR.last||now));GR.last=now;
-  const db=listening?10*Math.log10(level+1e-10):-90,lv=Math.max(0,Math.min(1,(db+55)/45));
+  const lv=listening?gLv:0;
   GR.lv+=(lv-GR.lv)*Math.min(1,dt*18);
   if(gFlash!==GR.flash){GR.flash=gFlash;GR.e=1;GR.p=GR.p.map(x=>x+1+Math.random()*2)}
   GR.e*=Math.exp(-dt/.18);
@@ -387,6 +393,9 @@ function drawWave(){
   g.globalAlpha=1;
   if(tapNum!==null){g.fillStyle='#fff';g.font='800 30px Archivo,system-ui,sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText(String(tapNum),S/2,S/2+1)}
 }
+const tHits=[];function tone_(t,d){tHits.push([t,d]);if(tHits.length>24)tHits.shift()}
+// is the mic (analysed over the last ~90 ms) likely hearing one of our own tonal drums right now?
+function inDrumTail(now){for(const [h,d] of tHits)if(now-h>-.02&&now-h<d+.1)return true;return false}
 function play(i,t){
   t+=Math.random()*.006;
   const P=STY[style],fill=$('fill').checked;
@@ -395,11 +404,11 @@ function play(i,t){
   const on=k=>P[k]&&!muted[k];
   if(cymNow&&!muted.H){crash(t,.8);wev(2,t,1)}
   const fillMuted=P.S?muted.S:P.R?muted.R:false;
-  if(fill&&bar%8===7&&i>=12){const fv=.6+(i-12)*.12;if(!fillMuted){lane(i<14?'F1':'F2',t,fv);wev(1,t,fv)}if(i===12&&!muted.K){kick(t,.8);wev(0,t,.8)}return}
+  if(fill&&bar%8===7&&i>=12){const fv=.6+(i-12)*.12;if(!fillMuted){lane(i<14?'F1':'F2',t,fv);wev(1,t,fv);tone_(t,.42)}if(i===12&&!muted.K){kick(t,.8);wev(0,t,.8);tone_(t,.42)}return}
   let v;
-  if(on('K')&&(v=at(P.K,i))){wev(0,t,v);kick(t,v)}
-  if(on('S')&&(v=at(P.S,i))){wev(1,t,v);snare(t,v)}
-  if(on('R')&&(v=at(P.R,i))){wev(1,t,v);lane('R',t,v)}
+  if(on('K')&&(v=at(P.K,i))){wev(0,t,v);kick(t,v);tone_(t,.42)}
+  if(on('S')&&(v=at(P.S,i))){wev(1,t,v);snare(t,v);tone_(t,.22)}
+  if(on('R')&&(v=at(P.R,i))){wev(1,t,v);lane('R',t,v);tone_(t,.12)}
   if(on('O')&&(v=at(P.O,i))){wev(2,t,v);ohat(t,v)}
   else if(on('H')&&(v=at(P.H,i))){wev(2,t,v);hat(t,v)}
   if(on('T')&&(v=at(P.T,i))){wev(2,t,v);lane('T',t,v)}
@@ -521,8 +530,17 @@ function micUI(){
   const g=$('go'),h=listening&&!playing&&!clapMode?'<span class="cnt">'+(4-cin.length)+'</span>':MIC;
   if(h!==micShown){g.innerHTML=h;micShown=h}
 }
-function onOnset(t){
+const leakE=[];
+function ownDrum(t,hi){
+  if(!hits.some(h=>t-h>-.01&&t-h<.18))return false;
+  leakE.push(hi);if(leakE.length>40)leakE.shift();
+  if(leakE.length<6)return true;
+  const m=[...leakE].sort((a,b)=>a-b)[leakE.length>>1];
+  return hi<m*3;
+}
+function onOnset(t,hi){
   if(clapMode)return; // tapping sets the tempo: the mic doesn't count meanwhile
+  if(playing&&(ownDrum(t,hi||0)||isLeak(t)))return;
   gFlash=performance.now();
   if(!playing){
     if(cin.length&&t-cin[cin.length-1]>2.5)cin=[];
@@ -534,7 +552,6 @@ function onOnset(t){
     }
     micUI();return;
   }
-  if(isLeak(t))return;
   onsets.push(t);while(onsets.length&&t-onsets[0]>10)onsets.shift();
   if(!manual&&$('follow').checked)estimate();
   phase(t);
@@ -545,16 +562,31 @@ setInterval(()=>{if(cin.length&&ctx&&ctx.currentTime-cin[cin.length-1]>2.5){cin=
 let xp=0,hist=[],nfl=1e-6,proc=null,heard=0;
 // Is a guitar ringing? Sustained, tonal energy (peaky spectrum) in 180–1500 Hz.
 // Drums are short and noisy, so they don't count; this decides when to auto-stop.
-let gan=null,gbuf=null,pc=0,eFl=1e-9,presN=0,guitarOn=false;
+let gan=null,gbuf=null,pc=0,eFl=1e-9,presN=0,guitarOn=false,gLv=0,refAn=null,refBuf=null;const refH=[],micH=[],ratios=[];let lagF=1,lagN=0;
 function presence(){
   if(!gan)return;gan.getFloatFrequencyData(gbuf);
   const bw=ctx.sampleRate/gan.fftSize,a=Math.round(180/bw),z=Math.round(1500/bw);
   let E=0,sl=0,n=0;
   for(let i=a;i<z;i++){const q=Math.pow(10,gbuf[i]/10)+1e-14;E+=q;sl+=Math.log(q);n++}
   const F=Math.exp(sl/n)/(E/n);
-  const loud=E>eFl*10&&E>1e-9,on=loud&&F<.38;
-  if(!loud)eFl=E<eFl?E:eFl*1.01;
-  presN=on?presN+1:0;guitarOn=presN>=4;
+  // our own drums in this band, aligned to the speaker→mic delay (learned as the best-matching lag)
+  let R=0;
+  if(refAn&&playing){refAn.getFloatFrequencyData(refBuf);for(let i=a;i<z;i++)R+=Math.pow(10,refBuf[i]/10)}
+  refH.push(R);micH.push(E);if(refH.length>40){refH.shift();micH.shift()}
+  if(++lagN%10===0&&refH.length>=30){let best=-1e9;
+    for(let L=0;L<=5;L++){let sx=0,sy=0,sxx=0,syy=0,sxy=0,c=0;
+      for(let i=L;i<refH.length;i++){const r=refH[i-L],m=micH[i];if(r>1e-12&&m>1e-12){const x=Math.log(r),y=Math.log(m);sx+=x;sy+=y;sxx+=x*x;syy+=y*y;sxy+=x*y;c++}}
+      if(c>10){const cv=(sxy-sx*sy/c)/Math.sqrt(Math.max(1e-9,(sxx-sx*sx/c)*(syy-sy*sy/c)));if(cv>best){best=cv;lagF=L}}}}
+  const n0=refH.length-1-lagF;let RL=0;for(let j=n0-1;j<=n0+1;j++)if(j>=0&&j<refH.length)RL=Math.max(RL,refH[j]);
+  if(RL>1e-10&&E>1e-12){ratios.push(E/RL);if(ratios.length>160)ratios.shift()}
+  let k=0;if(ratios.length>=12){const q=[...ratios].sort((x,y)=>x-y);k=q[Math.floor(q.length*.4)]}
+  const leak=RL>1e-10?(ratios.length>=12?5*k*RL:Infinity):0;
+  const floor=Math.max(eFl*10,leak);
+  if(!playing&&refH.some(x=>x>0)){refH.length=0;micH.length=0}
+  const loud=E>floor&&E>1e-9,on=loud&&F<.38;
+  if(RL<=1e-10&&E<=eFl*10)eFl=E<eFl?E:eFl*1.01;
+  presN=on?presN+1:0;guitarOn=presN>=3;
+  const tl=on?Math.max(0,Math.min(1,10*Math.log10(E/floor)/30)):0;gLv+=(tl-gLv)*.5;
   if(guitarOn)lastGuitar=ctx.currentTime;
 }
 function process(e){
@@ -570,7 +602,7 @@ function process(e){
     const rise=10*Math.log10((hi+1e-12)/(base+1e-12));
     const thr=10-sens*7,gate=Math.max(1e-8,nfl*(12-sens*9));
     const t=now-(n-h-H)/sr-.01;
-    if(rise>thr&&hi>gate&&t-lastOn>.09){lastOn=t;heard++;onOnset(t)}
+    if(rise>thr&&hi>gate&&t-lastOn>.09){lastOn=t;heard++;onOnset(t,hi)}
   }
   level=mx;
   if(++pc%3===0)presence();
@@ -627,7 +659,8 @@ $('play').onclick=async()=>{initAudio();try{await ctx.resume()}catch(e){}if(play
 // beat starts on beat 5, even if you keep tapping. Holding the button down on beat 5 brakes:
 // the beat stops. The outer ring pulses on every tap.
 let clapMode=false,claps=[],lastHit=-1,tapNum=null,tapStartAt=null,tapHeld=false,tapDownAt=0;
-function clapUI(){const b=$('tap');const on=clapMode&&tapStartAt===null;b.textContent='Trykk takt';b.style.background=on?'var(--warm)':'';b.style.color=on?'#1a0c04':''}
+function clapUI(){const b=$('tap');b.textContent='Trykk takt';b.style.background='';b.style.color=''}
+function tapFlash(){const b=$('tap');b.classList.remove('fl');void b.offsetWidth;b.classList.add('fl')}
 function tapPulse(){const R=WR[0];R.e=1;R.p=R.p.map(x=>x+1+Math.random()*2)}
 function tapReset(){clapMode=false;claps=[];tapNum=null;tapStartAt=null;clapUI();micUI()}
 function clapHit(t){
@@ -654,7 +687,7 @@ $('tap').addEventListener('pointercancel',()=>{tapHeld=false});
 $('tap').addEventListener('pointerleave',()=>{tapHeld=false});
 $('tap').onpointerdown=async e=>{
   e.preventDefault();initAudio();try{await ctx.resume()}catch(x){}
-  const t=ctx.currentTime;tapHeld=true;tapDownAt=t;tapPulse();
+  const t=ctx.currentTime;tapHeld=true;tapDownAt=t;tapPulse();tapFlash();
   // brake: a long press on beat 5 stops the beat that was about to start
   if(tapStartAt!==null&&Math.abs(t-tapStartAt)<.35){
     setTimeout(()=>{if(tapHeld&&tapDownAt===t&&tapStartAt!==null){playing=false;tapReset();ui();haptic()}},350);
@@ -818,7 +851,7 @@ for(const el of [$('grid')]){
 chips();grid();
 
 // Home-screen apps keep an old copy of the page: look for a newer version and load it
-const APPV=59;
+const APPV=62;
 async function checkUpdate(){
   try{const r=await fetch('./?nocache='+Date.now(),{cache:'no-store'});const t=await r.text();
     const m=t.match(/const APPV=(\d+);/);
