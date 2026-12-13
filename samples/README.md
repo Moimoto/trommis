@@ -5,3 +5,9 @@ lisensiert under Creative Commons Attribution-ShareAlike (CC BY-SA). Se `AVL-Dru
 
 Endringer: konvertert til mono MP3 (96 kbit/s), forkortet til maks 3 sekunder.
 Hentet via https://github.com/oramics/sampled
+
+## Congas og claves
+
+`conga-*.mp3`, `tumba-*.mp3` og `clave-*.mp3` kommer fra **VCSL – Versilian Community Sample Library**
+(https://github.com/sgossner/VCSL), frigitt som CC0 1.0 (public domain).
+Endringer: konvertert til mono MP3, normalisert, stillhet i starten fjernet, forkortet.
