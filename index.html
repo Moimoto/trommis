@@ -202,11 +202,11 @@ main{padding-bottom:calc(96px + env(safe-area-inset-bottom))}
     <li>Sveip sideveis på stilnavnet for å bytte stil, eller trykk på ‹ og ›.</li>
     <li>Lag ditt eget beat med hjulene på forsiden: dra oppover på et hjul for flere slag og nedover for færre, trykk på et punkt for å slå det av eller på, og trykk i midten for å flytte mønsteret ett steg. Beatet lagres som «Eget» under Stil.</li>
     <li>Bruk hodetelefoner, så mikrofonen ikke hører trommene og forveksler dem med gitaren.</li>
-    <li>Vil du bestemme tempoet selv: trykk «Trykk takt» og fortsett med å trykke, klappe eller slå an – 4 slag til sammen. Trommene starter på neste slag.</li>
+    <li>Vil du bestemme tempoet selv: trykk «Trykk takt» 4 ganger i tempoet du vil ha. Trommene starter på neste slag. Mikrofonen brukes ikke til dette.</li>
     <li>«Ekte, myk» bruker kantslag og shaker, og passer godt til akustisk gitar.</li>
     <li>Vil du styre tempoet selv, dra i glideren eller bruk −/+ (hold inne for å gå fort). Da står den på «Manuelt» og venter på at du spiller før trommene starter. Trykk på knappen for å gå tilbake til «Auto».</li>
   </ul>
-  <p style="font-size:13px;opacity:.6;margin:16px 0 0">Versjon 56</p>
+  <p style="font-size:13px;opacity:.6;margin:16px 0 0">Versjon 57</p>
 </div>
 </section>
 <nav class="bar" aria-label="Meny"><button data-sh="stil" aria-pressed="false" aria-label="Stil"><svg viewBox="0 0 24 24"><path d="M9 18V6l11-2v12"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/></svg><span>Stil</span></button><button data-sh="lyd" aria-pressed="false" aria-label="Lyd"><svg viewBox="0 0 24 24"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path d="M15.5 9a4 4 0 0 1 0 6M18.5 6.5a7.5 7.5 0 0 1 0 11"/></svg><span>Lyd</span></button><button data-sh="inst" aria-pressed="false" aria-label="Innstillinger"><svg viewBox="0 0 24 24"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg><span>Innstillinger</span></button><button data-sh="hjelp" aria-pressed="false" aria-label="Hjelp"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.7.3-1 .9-1 1.6v.6"/><circle cx="12" cy="17.3" r=".6" fill="currentColor"/></svg><span>Hjelp</span></button></nav>
@@ -498,7 +498,7 @@ function micUI(){
   if(h!==micShown){g.innerHTML=h;micShown=h}
 }
 function onOnset(t){
-  if(clapMode){clapHit(t);return}
+  if(clapMode)return; // tapping sets the tempo: the mic doesn't count meanwhile
   gFlash=performance.now();
   if(!playing){
     if(cin.length&&t-cin[cin.length-1]>2.5)cin=[];
@@ -602,7 +602,7 @@ $('play').onclick=async()=>{initAudio();try{await ctx.resume()}catch(e){}if(play
 // One button for tempo: tap it, then keep tapping, clapping or strumming.
 // Screen taps and mic hits both count; 4 hits set the tempo and start on the next beat.
 let clapMode=false,claps=[],lastHit=-1;
-function clapUI(){const b=$('tap');b.textContent=clapMode?(claps.length?claps.length+' av 4':'Klapp …'):'Trykk takt';b.style.background=clapMode?'var(--warm)':'';b.style.color=clapMode?'#1a0c04':''}
+function clapUI(){const b=$('tap');b.textContent=clapMode?(claps.length?claps.length+' av 4':'Trykk …'):'Trykk takt';b.style.background=clapMode?'var(--warm)':'';b.style.color=clapMode?'#1a0c04':''}
 function finishClaps(){
   const n=claps.length;
   if(n>=2){
@@ -618,13 +618,13 @@ function clapHit(t){
   if(claps.length&&t-claps[claps.length-1]>2.5)claps=[];
   claps.push(t);gFlash=performance.now();clapUI();
   if(claps.length>=4)finishClaps();
-  else say('Fortsett: trykk, klapp eller slå an – '+claps.length+' av 4');
+  else say('Fortsett å trykke – '+claps.length+' av 4');
 }
 setInterval(()=>{if(clapMode&&claps.length&&ctx&&ctx.currentTime-claps[claps.length-1]>3)finishClaps()},250);
 $('tap').onpointerdown=async e=>{
   e.preventDefault();initAudio();try{await ctx.resume()}catch(x){}
   const t=ctx.currentTime;
-  if(!clapMode){clapMode=true;claps=[];playing=false;if(!listening)start()}
+  if(!clapMode){clapMode=true;claps=[];playing=false;cin=[];micUI()}
   clapHit(t);
 };
 // Bottom bar: each icon opens its panel; tap again, ✕ or outside to close
@@ -784,7 +784,7 @@ for(const el of [$('grid')]){
 chips();grid();
 
 // Home-screen apps keep an old copy of the page: look for a newer version and load it
-const APPV=56;
+const APPV=57;
 async function checkUpdate(){
   try{const r=await fetch('./?nocache='+Date.now(),{cache:'no-store'});const t=await r.text();
     const m=t.match(/const APPV=(\d+);/);
