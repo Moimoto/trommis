@@ -170,7 +170,7 @@ html.noscroll::-webkit-scrollbar,html.noscroll body::-webkit-scrollbar{display:n
 #focus #bigwave{z-index:1}
 #bigwave{touch-action:none;position:absolute;width:var(--s);height:var(--s);left:calc(50% - var(--s)/2);top:calc(33.3% - var(--s)/2);display:block;cursor:pointer;transform-origin:0 0;will-change:transform}
 .fbar{position:absolute;left:50%;transform:translateX(-50%);width:min(340px,84vw);bottom:calc(36px + env(safe-area-inset-bottom));display:flex;justify-content:space-between;align-items:center}
-#fsrow{position:absolute;left:50%;transform:translateX(-50%);width:min(300px,80vw);top:calc(33.3% - var(--s)/2 - 52px);display:flex;align-items:center;justify-content:space-between;opacity:0;transition:opacity .25s ease .1s}
+#fsrow{position:absolute;left:0;right:0;top:0;height:calc(33.3% - var(--s)/2 - 8px);padding:env(safe-area-inset-top) 6px 8px;display:flex;align-items:flex-end;justify-content:space-between;touch-action:pan-y;opacity:0;transition:opacity .25s ease .1s}
 #focus.on #fsrow{opacity:1}#focus:not(.on) #fsrow{transition-delay:0s;transition-duration:.15s}
 #fstyle{font-size:22px;font-weight:800;text-align:center;flex:1}
 .fc{width:44px;height:44px;min-height:0;padding:0;background:transparent;font-size:30px;line-height:1;color:rgba(255,255,255,.55)}
@@ -251,7 +251,7 @@ html.noscroll::-webkit-scrollbar,html.noscroll body::-webkit-scrollbar{display:n
     <li>«Ekte, myk» bruker kantslag og shaker, og passer godt til akustisk gitar.</li>
     <li>Vil du styre tempoet selv, dra i glideren eller bruk −/+ (hold inne for å gå fort). Da står den på «Manuelt» og venter på at du spiller før trommene starter. Trykk på knappen for å gå tilbake til «Auto».</li>
   </ul>
-  <p style="font-size:13px;opacity:.6;margin:16px 0 0">Versjon 91</p>
+  <p style="font-size:13px;opacity:.6;margin:16px 0 0">Versjon 92</p>
 </div>
 </section>
 <nav class="bar" aria-label="Meny"><button data-sh="stil" aria-pressed="false" aria-label="Stil"><svg viewBox="0 0 24 24"><path d="M9 18V6l11-2v12"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/></svg><span>Stil</span></button><button data-sh="lyd" aria-pressed="false" aria-label="Lyd"><svg viewBox="0 0 24 24"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path d="M15.5 9a4 4 0 0 1 0 6M18.5 6.5a7.5 7.5 0 0 1 0 11"/></svg><span>Lyd</span></button><button data-sh="inst" aria-pressed="false" aria-label="Innstillinger"><svg viewBox="0 0 24 24"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg><span>Innstillinger</span></button><button data-sh="hjelp" aria-pressed="false" aria-label="Hjelp"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.7.3-1 .9-1 1.6v.6"/><circle cx="12" cy="17.3" r=".6" fill="currentColor"/></svg><span>Hjelp</span></button></nav>
@@ -438,11 +438,11 @@ function flip(open){
   if(open){
     // glide down from the small rings and settle smoothly
     const off=b.width*(1-1.07)/2,pop=`translate(${off}px,${off}px) scale(1.07)`;
+    // arrives already swelling (scale peaks as it lands), then settles to its size
     big._an=big.animate([
-      {transform:from,easing:'cubic-bezier(.22,1,.36,1)'},
-      {transform:'none',offset:.6,easing:'cubic-bezier(.33,0,.2,1)'},
-      {transform:pop,offset:.8,easing:'cubic-bezier(.4,0,.2,1)'},
-      {transform:'none'}],{duration:680});
+      {transform:from,easing:'cubic-bezier(.3,.8,.4,1)'},
+      {transform:pop,offset:.5,easing:'cubic-bezier(.35,0,.25,1)'},
+      {transform:'none'}],{duration:560});
   }else{
     // glide back up into place
     big._an=big.animate([{transform:'none'},{transform:from}],{duration:360,easing:'cubic-bezier(.65,0,.35,1)',fill:'forwards'});
@@ -879,7 +879,12 @@ $('play').addEventListener('pointerdown',e=>{
 for(const ev of ['pointerup','pointerleave','pointercancel'])$('play').addEventListener(ev,()=>{clearTimeout(lpT);$('play').classList.remove('press')});
 $('play').addEventListener('contextmenu',e=>e.preventDefault());
 $('wave').addEventListener('click',()=>{if(!focusOn)flip(true)});
-let bsw=null;
+let bsw=null,tsw=null;
+// the whole top area can be swiped sideways to change beat
+$('fsrow').addEventListener('pointerdown',e=>{if(!e.target.closest('.fc'))tsw={x:e.clientX,y:e.clientY}});
+$('fsrow').addEventListener('pointerup',e=>{if(!tsw)return;const dx=e.clientX-tsw.x,dy=e.clientY-tsw.y;tsw=null;
+  if(Math.abs(dx)>40&&Math.abs(dx)>Math.abs(dy))fStep(dx<0?1:-1)});
+$('fsrow').addEventListener('pointercancel',()=>{tsw=null});
 function fStep(d){stepStyle(d);const f=$('fstyle');f.textContent=STY[style].n;f.className='';void f.offsetWidth;f.className=d>0?'in-l':'in-r'}
 document.querySelectorAll('.fc').forEach(b=>b.addEventListener('click',()=>fStep(+b.dataset.d)));
 $('bigwave').addEventListener('pointerdown',e=>{bsw={x:e.clientX,y:e.clientY}});
@@ -1102,7 +1107,7 @@ for(const el of [$('grid')]){
 chips();grid();
 
 // Home-screen apps keep an old copy of the page: look for a newer version and load it
-const APPV=91;
+const APPV=92;
 async function checkUpdate(){
   try{const r=await fetch('./?nocache='+Date.now(),{cache:'no-store'});const t=await r.text();
     const m=t.match(/const APPV=(\d+);/);
