@@ -41,7 +41,7 @@ h1{font-size:34px;line-height:1.05;margin:0;font-weight:800}
 #wave{width:136px;height:136px;display:block;margin:-9px}
 #gwave{width:52px;height:52px;display:block}
 .lbl{font-size:13px;opacity:.8}
-.meter{height:8px;background:var(--soft);border-radius:4px;overflow:hidden;margin:6px 0 10px}
+.meter{height:2px;background:var(--soft);border-radius:1px;overflow:hidden;margin:8px 0 14px}
 .meter i{display:block;height:100%;width:0;background:#fff;transition:width .05s}
 </style>
 <header><h1>Trommis</h1></header>
@@ -206,7 +206,7 @@ main{padding-bottom:calc(96px + env(safe-area-inset-bottom))}
     <li>«Ekte, myk» bruker kantslag og shaker, og passer godt til akustisk gitar.</li>
     <li>Vil du styre tempoet selv, dra i glideren eller bruk −/+ (hold inne for å gå fort). Da står den på «Manuelt» og venter på at du spiller før trommene starter. Trykk på knappen for å gå tilbake til «Auto».</li>
   </ul>
-  <p style="font-size:13px;opacity:.6;margin:16px 0 0">Versjon 69</p>
+  <p style="font-size:13px;opacity:.6;margin:16px 0 0">Versjon 70</p>
 </div>
 </section>
 <nav class="bar" aria-label="Meny"><button data-sh="stil" aria-pressed="false" aria-label="Stil"><svg viewBox="0 0 24 24"><path d="M9 18V6l11-2v12"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/></svg><span>Stil</span></button><button data-sh="lyd" aria-pressed="false" aria-label="Lyd"><svg viewBox="0 0 24 24"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path d="M15.5 9a4 4 0 0 1 0 6M18.5 6.5a7.5 7.5 0 0 1 0 11"/></svg><span>Lyd</span></button><button data-sh="inst" aria-pressed="false" aria-label="Innstillinger"><svg viewBox="0 0 24 24"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg><span>Innstillinger</span></button><button data-sh="hjelp" aria-pressed="false" aria-label="Hjelp"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.7.3-1 .9-1 1.6v.6"/><circle cx="12" cy="17.3" r=".6" fill="currentColor"/></svg><span>Hjelp</span></button></nav>
@@ -226,7 +226,9 @@ const STY={
   train:{n:'Marsj',K:'X...x...X...x...',S:'X.gxX.x.X.gxXgxg'},
   folk:{n:'Folk',K:'x.....x...x.....',R:'....x.......x...',M:'xgxgxgxgxgxgxgxg'},
   latin:{n:'Son',V:'..x.x...x..x..x.',N:'xgxgxg.gxgxgxg.g',D:'......X.......X.',M:'XxXxXxXxXxXxXxXx',nocym:true,half:true,fill:['N','D']},
-  edm:{n:'EDM',K:'X...X...X...X...',A:'....X.......X...',H:'xg.gxg.gxg.gxg.g',O:'..x...x...x...x.',kit:'elektro',fill:['A','A']},
+  edm:{n:'EDM',K:'X...X...X...X...',A:'....X.......X...',H:'xgxgxgxgxgxgxgxg',O:'..X...X...X...X.',kit:'elektro',pump:true,build:true},
+  elektronika:{n:'Elektronika',K:'X.......x.x.....',A:'....X.......X..g',H:'xgxxxgxgxgxxxgxg',R:'......x......x..',kit:'elektro',sw:.08,nocym:true},
+  indie:{n:'Indierock',K:'x.x...x...x...x.',S:'....X.......X...',H:'X.x.X.x.X.x.X.x.',T:'....x.......x...'},
   bossa:{n:'Bossa nova',K:'x..xx..xx..xx..x',R:'x..x..x...x..x..',M:'XxxxXxxxXxxxXxxx',nocym:true,half:true,nofill:true},
   salsa:{n:'Salsa',V:'..x.x...x..x..x.',P:'x.x.xx.xx.xx.x.x',Q:'g.X.g.x.g.X.g.x.',U:'.......x.......x',nocym:true,half:true,fill:['I','I']},
   rap:{n:'Rap',K:'X.....x...X..x..',S:'....X.......X..g',H:'x.g.x.g.x.gxx.g.',O:'..............x.',sw:.16}
@@ -273,9 +275,10 @@ function initAudio(){
   for(let i=0;i<1024;i++){const x=i/511.5-1;kc[i]=Math.tanh(2.6*x)/Math.tanh(2.6)}ks.curve=kc;
   const kl=ctx.createBiquadFilter();kl.type='lowpass';kl.frequency.value=3500;
   kbus.connect(ks).connect(kl).connect(bus);
+  pumpBus=ctx.createGain();pumpBus.connect(bus);
   loadSamples();
 }
-let kbus=null;
+let kbus=null,pumpBus=null,dst=null;
 // Analog kick: sine with fast pitch drop, long round body, soft beater click
 function akick(t,v){
   const o=ctx.createOscillator(),g=ctx.createGain();
@@ -286,8 +289,8 @@ function akick(t,v){
   env(cg,t,v*.12,.008);c.connect(cg).connect(kbus);c.start(t);c.stop(t+.03);
 }
 function env(g,t,p,dec,a){a=a||.002;g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(p,t+a);g.gain.exponentialRampToValueAtTime(.0005,t+a+dec)}
-function tone(t,v,f0,f1,sw,dec,type,a){const o=ctx.createOscillator(),g=ctx.createGain();o.type=type||'sine';o.frequency.setValueAtTime(f0,t);o.frequency.exponentialRampToValueAtTime(f1,t+sw);env(g,t,v,dec,a);o.connect(g).connect(bus);o.start(t);o.stop(t+(a||.002)+dec+.05);return g}
-function nz(t,v,dec,f,q,type,a,lp){const s=ctx.createBufferSource();s.buffer=nbuf;const fl=ctx.createBiquadFilter();fl.type=type||'bandpass';fl.frequency.value=f;fl.Q.value=q||1;s.connect(fl);let last=fl;if(lp){const l=ctx.createBiquadFilter();l.type='lowpass';l.frequency.value=lp;fl.connect(l);last=l}const g=ctx.createGain();env(g,t,v,dec,a);last.connect(g).connect(bus);s.start(t,Math.random()*.5);s.stop(t+(a||.002)+dec+.05);return g}
+function tone(t,v,f0,f1,sw,dec,type,a){const o=ctx.createOscillator(),g=ctx.createGain();o.type=type||'sine';o.frequency.setValueAtTime(f0,t);o.frequency.exponentialRampToValueAtTime(f1,t+sw);env(g,t,v,dec,a);o.connect(g).connect(dst||bus);o.start(t);o.stop(t+(a||.002)+dec+.05);return g}
+function nz(t,v,dec,f,q,type,a,lp){const s=ctx.createBufferSource();s.buffer=nbuf;const fl=ctx.createBiquadFilter();fl.type=type||'bandpass';fl.frequency.value=f;fl.Q.value=q||1;s.connect(fl);let last=fl;if(lp){const l=ctx.createBiquadFilter();l.type='lowpass';l.frequency.value=lp;fl.connect(l);last=l}const g=ctx.createGain();env(g,t,v,dec,a);last.connect(g).connect(dst||bus);s.start(t,Math.random()*.5);s.stop(t+(a||.002)+dec+.05);return g}
 const KITS={
   akustisk:{n:'Akustisk',
     K:(t,v)=>{tone(t,v*.9,95,52,.07,.38);tone(t,v*.22,180,80,.02,.05,'triangle');nz(t,v*.12,.012,1200,.7,'lowpass')},
@@ -323,14 +326,14 @@ function sp(n,t,v,g0){
   const b=BUF[n+(v>=.7?'4':'2')]||BUF[n+'4']||BUF[n+'2'];if(!b)return null;
   const s=ctx.createBufferSource();s.buffer=b;s.playbackRate.value=.985+Math.random()*.03;
   const g=ctx.createGain();g.gain.setValueAtTime(Math.min(1.2,g0*(.25+.75*v)),t);
-  s.connect(g).connect(bus);s.start(t);return g;
+  s.connect(g).connect(dst||bus);s.start(t);return g;
 }
 const S2=(n,g,fb)=>(t,v)=>sp(n,t,v,g)||KITS.akustisk[fb](t,v);
 KITS.ekte={n:'Ekte trommer',K:S2('kick',.9,'K'),S:S2('snare',.7,'S'),R:S2('stick',.6,'R'),H:S2('hat',.5,'H'),O:S2('ohat',.4,'O'),T:S2('tamb',.35,'T'),M:S2('shaker',.4,'M'),C:S2('crash',.45,'C'),F1:S2('tom',.6,'F1'),F2:S2('floor',.65,'F2'),Q:S2('conga',.6,'Q'),U:S2('tumba',.7,'U'),V:S2('clave',.45,'V'),N:S2('bongoh',.55,'N'),D:S2('bongol',.6,'D'),P:S2('wood',.4,'P'),I:(t,v)=>KITS.akustisk.I(t,v)};
 KITS.myk={n:'Ekte, myk',K:S2('kick',.75,'K'),S:S2('stick',.6,'R'),R:S2('stick',.5,'R'),H:S2('shaker',.4,'M'),O:S2('tamb',.3,'T'),T:S2('tamb',.3,'T'),M:S2('shaker',.4,'M'),C:S2('ride',.35,'C'),F1:S2('tom',.45,'F1'),F2:S2('floor',.5,'F2'),Q:S2('conga',.5,'Q'),U:S2('tumba',.6,'U'),V:S2('clave',.38,'V'),N:S2('bongoh',.45,'N'),D:S2('bongol',.5,'D'),P:S2('wood',.32,'P'),I:(t,v)=>KITS.akustisk.I(t,v)};
-function clap(t,v){for(const d of [0,.011,.023])nz(t+d,v*.32,.012,1150,1.4);nz(t+.03,v*.42,.2,1250,1.1)}
+function clap(t,v){for(const d of [0,.011,.023])nz(t+d,v*.32,.012,1150,1.4);nz(t+.03,v*.42,.2,1250,1.1);if(curKit()==='elektro'){tone(t,v*.18,210,180,.03,.09,'triangle');nz(t+.03,v*.18,.35,2200,.7)}}
 KITS.elektro={n:'Elektro',
-  K:(t,v)=>{tone(t,v*1.05,190,46,.06,.5);nz(t,v*.22,.006,3500,.8,'highpass')},
+  K:(t,v)=>{tone(t,v*1.05,190,48,.06,.55);tone(t,v*.45,55,48,.2,.6);nz(t,v*.22,.006,3500,.8,'highpass')},
   S:(t,v)=>clap(t,v),A:(t,v)=>clap(t,v),
   H:(t,v)=>nz(t,v*.17,.03,9200,1.4,'bandpass',.001,15000),
   O:(t,v)=>nz(t,v*.17,.24,8600,1.1,'bandpass',.002,15000),
@@ -358,7 +361,9 @@ const j=v=>v*(.88+Math.random()*.2);
 const curKit=()=>STY[style].kit||kit;
 const lane=(k,t,v)=>KITS[curKit()][k](t,j(v));
 let openG=null;
-function kick(t,v){const w=j(v);if(curKit()==='elektro'){KITS.elektro.K(t,w);return}const a=+$('ana').value;if(a<.98)KITS[kit].K(t,w*(1-a*.7));if(a>.02)akick(t,w*a)}
+function kick(t,v){const w=j(v),d0=dst;dst=null;
+  if(STY[style].pump&&pumpBus){const g=pumpBus.gain,r=60/bpm*.5;g.cancelScheduledValues(t);g.setValueAtTime(.28,t+.005);g.linearRampToValueAtTime(1,t+r)}
+  if(curKit()==='elektro'){KITS.elektro.K(t,w);dst=d0;return}const a=+$('ana').value;if(a<.98)KITS[kit].K(t,w*(1-a*.7));if(a>.02)akick(t,w*a);dst=d0}
 function snare(t,v){KITS[curKit()].S(t,j(v))}
 function hat(t,v){if(openG){try{openG.gain.cancelScheduledValues(t);openG.gain.setTargetAtTime(0,t,.015)}catch(e){}openG=null}KITS[curKit()].H(t,j(v))}
 function ohat(t,v){openG=KITS[curKit()].O(t,j(v))}
@@ -421,11 +426,17 @@ function inDrumTail(now){for(const [h,d] of tHits)if(now-h>-.02&&now-h<d+.1)retu
 function play(i,t){
   t+=Math.random()*.006;
   const P=STY[style],fill=$('fill').checked;
+  dst=P.pump?pumpBus:null;
   const cymNow=$('cym').checked&&!P.nocym&&i===0&&bar%8===0,fillNow=fill&&!P.nofill&&bar%8===7&&i>=12;
   if(cymNow||fillNow||['K','S','A','R','H','O','T','M','Q','U','V','P','N','D'].some(k=>at(P[k],i))){hits.push(t);if(hits.length>48)hits.shift()}
   const on=k=>P[k]&&!muted[k];
   if(cymNow&&!muted.H){crash(t,.8);wev(2,t,1)}
   const fillMuted=P.fill?muted[P.fill[0]]&&muted[P.fill[1]]:P.S?muted.S:P.R?muted.R:false;
+  if(fill&&P.build&&bar%8===7){ // build: claps in 8ths, then 16ths, rising; kick drops out halfway
+    if((i<8?i%2===0:true)&&!muted.A){const bv=.3+i/16*.75;lane('A',t,bv);wev(1,t,bv)}
+    if(i<8&&i%4===0&&!muted.K){kick(t,.9);wev(0,t,.9);tone_(t,.42)}
+    const hv=on('H')?at(P.H,i):0;if(hv){wev(2,t,hv*.7);hat(t,hv*.7)}
+    dst=null;return}
   if(fill&&!P.nofill&&bar%8===7&&i>=12){const fv=.6+(i-12)*.12;if(!fillMuted){const F=P.fill||['F1','F2'];lane(i<14?F[0]:F[1],t,fv);wev(1,t,fv);tone_(t,.42)}if(i===12&&!muted.K){kick(t,.8);wev(0,t,.8);tone_(t,.42)}return}
   let v;
   if(on('K')&&(v=at(P.K,i))){wev(0,t,v);kick(t,v);tone_(t,.42)}
@@ -818,7 +829,7 @@ const hv=(k,i)=>(k==='H'||k==='M')&&i%2?'g':'x';
 function lane16(k){return (STY[style][k]||'').padEnd(16,'.').slice(0,16)}
 function ensureEgen(){
   if(style==='egen')return;
-  const P=STY[style],E={n:'Eget',sw:P.sw||0,nocym:!!P.nocym,half:!!P.half,fill:P.fill,nofill:!!P.nofill,kit:P.kit};for(const k of LANE_ORDER)if(typeof P[k]==='string')E[k]=P[k].padEnd(16,'.');
+  const P=STY[style],E={n:'Eget',sw:P.sw||0,nocym:!!P.nocym,half:!!P.half,fill:P.fill,nofill:!!P.nofill,kit:P.kit,pump:!!P.pump,build:!!P.build};for(const k of LANE_ORDER)if(typeof P[k]==='string')E[k]=P[k].padEnd(16,'.');
   STY.egen=E;style='egen';chips();
 }
 function setLane(k,str){ensureEgen();STY.egen[k]=str;try{localStorage.setItem('trommis-egen',JSON.stringify(STY.egen))}catch(x){}grid();paintWheel(k);haptic()}
@@ -881,7 +892,7 @@ for(const el of [$('grid')]){
 chips();grid();
 
 // Home-screen apps keep an old copy of the page: look for a newer version and load it
-const APPV=69;
+const APPV=70;
 async function checkUpdate(){
   try{const r=await fetch('./?nocache='+Date.now(),{cache:'no-store'});const t=await r.text();
     const m=t.match(/const APPV=(\d+);/);
