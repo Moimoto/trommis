@@ -154,6 +154,9 @@ h2{margin:0}
 .sh-x{width:48px;height:48px;padding:0;background:transparent;font-size:26px;line-height:1}
 .scrim{position:fixed;inset:0;z-index:15;background:rgba(0,0,0,.45)}
 .scrim[hidden]{display:none}
+#toast{position:fixed;left:16px;right:16px;bottom:calc(84px + env(safe-area-inset-bottom));z-index:90;padding:12px 14px;border-radius:12px;background:#241830;color:#fff;font-size:14px;line-height:1.35;box-shadow:0 6px 24px rgba(0,0,0,.5);opacity:0;transform:translateY(8px);transition:opacity .2s,transform .2s;pointer-events:none}#toast.on{opacity:1;transform:none}
+.tx{display:grid;gap:2px}.tx small,.hint{font-size:13px;line-height:1.35;opacity:.65;font-weight:400}
+.lead{font-size:15px;margin:0 0 8px}.ends{display:flex;justify-content:space-between;font-size:13px;opacity:.65}.ends i{font-style:normal}
 .ctl h3.grp{font-size:13px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--acc);margin:10px 0 -4px}.ctl h3.grp:first-child{margin-top:0}
 .tips h3{font-size:13px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--acc);margin:22px 0 8px}.tips h3:first-child{margin-top:4px}
 .tips ul{margin:0;padding-left:18px;font-size:15px;line-height:1.4;display:grid;gap:7px}.tips b{font-weight:700}
@@ -201,32 +204,34 @@ html.noscroll::-webkit-scrollbar,html.noscroll body::-webkit-scrollbar{display:n
 <section class="sheet" id="sh-stil" hidden aria-label="Spilling"><div class="sh-h"><h2>Spilling</h2><button class="sh-x" aria-label="Lukk">✕</button></div>
 <div class="ctl">
   <h3 class="grp">Start</h3>
-  <label class="chk"><input type="checkbox" id="countin" checked> Telle inn 4-3-2-1 før trommene starter</label>
+  <label class="chk"><input type="checkbox" id="countin" checked> <span class="tx">Tell ned før trommene starter<small>Viser 4-3-2-1 i ringene når du trykker play.</small></span></label>
   <h3 class="grp">Underveis</h3>
-  <label class="chk"><input type="checkbox" id="follow"> Følg tempoendringer mens trommene spiller</label>
-  <label class="chk"><input type="checkbox" id="fill" checked> Break hver 8. takt</label>
-  <label class="chk"><input type="checkbox" id="cym" checked> Cymbal etter breaket</label>
+  <label class="chk"><input type="checkbox" id="follow"> <span class="tx">Trommene følger tempoet mitt<small>Spiller du fortere eller saktere, justerer trommene seg. Krever mikrofonen.</small></span></label>
+  <label class="chk"><input type="checkbox" id="fill" checked> <span class="tx">Trommebreak hver 8. takt<small>En kort fill som markerer et nytt avsnitt i låten.</small></span></label>
+  <label class="chk"><input type="checkbox" id="cym" checked> <span class="tx">Cymbal etter breaket<small>Et cymbalslag på første slag etter breaket.</small></span></label>
   <h3 class="grp">Slutt</h3>
-  <label class="chk"><input type="checkbox" id="autostop" checked> Stopp trommene når jeg slutter å spille (bruker mikrofonen til å høre det)</label>
-  <label>Takter før trommene stopper <input type="range" id="stopbars" class="fill" min="0" max="8" step="1" value="1">
+  <label class="chk"><input type="checkbox" id="autostop" checked> <span class="tx">Stopp når jeg slutter å spille<small>Mikrofonen lytter etter gitaren. Blir det stille, avslutter trommene med en outro.</small></span></label>
+  <label>Hvor mange takter trommene venter før de avslutter <input type="range" id="stopbars" class="fill" min="0" max="8" step="1" value="1">
     <span class="sc" id="stopsc" aria-hidden="true"><i>0</i><i>1</i><i>2</i><i>3</i><i>4</i><i>5</i><i>6</i><i>7</i><i>8</i></span></label>
 </div>
 </section>
 <section class="sheet" id="sh-lyd" hidden aria-label="Lyd"><div class="sh-h"><h2>Lyd</h2><button class="sh-x" aria-label="Lukk">✕</button></div>
+<p class="lead">Velg trommesett</p>
 <div class="chips" id="kits"></div>
-<label style="display:grid;gap:4px;font-size:15px;margin-top:12px">Basstromme: ekte ↔ analog <input type="range" id="ana" min="0" max="1" step=".01" value=".6"></label>
+<label style="display:grid;gap:4px;font-size:15px;margin-top:16px">Basstromme <input type="range" id="ana" min="0" max="1" step=".01" value=".6"><span class="ends"><i>Naturlig</i><i>Dyp og rund</i></span></label>
 <p id="kitinfo" style="font-size:14px;opacity:.8;margin:8px 0 0"></p>
 
 </section>
 <section class="sheet" id="sh-inst" hidden aria-label="Innstillinger"><div class="sh-h"><h2>Innstillinger</h2><button class="sh-x" aria-label="Lukk">✕</button></div>
 <div class="ctl">
-  <label>Volum <input type="range" id="vol" min="0" max="1" step=".01" value=".8"></label>
-  <label>Følsomhet for gitaren <input type="range" id="sens" min="0" max="1" step=".01" value=".55"></label>
-  <label class="chk"><input type="checkbox" id="wake" checked> Hold skjermen på</label>
-  <label>Lydinngang (mikrofon)
-    <select id="micsel"><option value="">Automatisk</option></select>
+  <label>Volum på trommene <input type="range" id="vol" min="0" max="1" step=".01" value=".8"></label>
+  <label>Hvor lett appen hører gitaren <input type="range" id="sens" min="0" max="1" step=".01" value=".55"><small class="hint">Skru opp hvis appen ikke hører deg. Skru ned hvis den reagerer på andre lyder.</small></label>
+  <label class="chk"><input type="checkbox" id="wake" checked> <span class="tx">Hold skjermen på<small>Skjermen slukker ikke mens trommene spiller.</small></span></label>
+  <label>Mikrofon
+    <select id="micsel"><option value="">Telefonens vanlige mikrofon</option></select>
+    <small class="hint">Bytt hvis du har koblet til en forsterker eller ekstern mikrofon, og appen ikke hører gitaren.</small>
     <span id="michint" style="font-size:13px;opacity:.7"></span></label>
-  <label class="chk"><input type="checkbox" id="spk"> Jeg bruker høyttaler, ikke hodetelefoner</label>
+  <label class="chk"><input type="checkbox" id="spk"> <span class="tx">Trommene spilles på høyttaler<small>Slå på hvis du ikke bruker hodetelefoner. Da prøver appen å filtrere bort trommelyden, så den ikke forveksles med gitaren.</small></span></label>
 </div>
 
 </section>
@@ -253,46 +258,47 @@ html.noscroll::-webkit-scrollbar,html.noscroll body::-webkit-scrollbar{display:n
 <div class="tips">
   <h3>Start trommene</h3>
   <ul>
-    <li><b>Play:</b> Trommene starter i tempoet som står. Med innteller på teller ringene ned 4-3-2-1 først.</li>
-    <li><b>Tap beat:</b> Trykk 4 ganger i tempoet du vil ha. Trommene starter på neste slag. Hold inne på det slaget for å avbryte.</li>
-    <li><b>Mikrofonen:</b> Slå an 4 ganger på gitaren. Appen finner tempoet og starter trommene.</li>
+    <li><b>Play:</b> Trommene starter i tempoet som vises. Er nedtelling slått på, ser du 4-3-2-1 i ringene først.</li>
+    <li><b>Tap beat:</b> Trykk 4 ganger i takt. Trommene starter på neste slag i det tempoet. Vil du avbryte, holder du inne knappen på det slaget.</li>
+    <li><b>Mikrofonknappen:</b> Slå an gitaren 4 ganger i takt. Appen finner tempoet og starter trommene.</li>
   </ul>
   <h3>Stopp trommene</h3>
   <ul>
-    <li><b>Trykk play:</b> Stopper med en gang.</li>
-    <li><b>Hold inne play:</b> Trommene avslutter med en outro på neste takt.</li>
-    <li><b>Slutt å spille:</b> Med autostopp på lytter appen etter gitaren og avslutter når du slutter. Hvor mange takter den venter, velger du under Spilling.</li>
+    <li><b>Trykk på play:</b> Trommene stopper med en gang.</li>
+    <li><b>Hold inne play:</b> Trommene spiller en kort avslutning og stopper.</li>
+    <li><b>Slutt å spille gitar:</b> Trommene avslutter av seg selv. Dette og hvor lenge de venter, velger du under Spilling.</li>
   </ul>
   <h3>Tempo</h3>
   <ul>
-    <li>Dra i glideren eller bruk knappene −5, −1, +1 og +5.</li>
-    <li>Står knappen på «Auto», følger tempoet gitaren. Endrer du tempoet selv, bytter den til «Manuelt». Trykk på den for å gå tilbake.</li>
+    <li>Dra i glideren, eller trykk på −5, −1, +1 og +5.</li>
+    <li><b>Auto:</b> Tempoet hentes fra gitaren. Endrer du tempoet selv, står det «Manuelt». Trykk på knappen for å gå tilbake til Auto.</li>
   </ul>
-  <h3>Beat og stil</h3>
+  <h3>Stil og eget beat</h3>
   <ul>
-    <li>Bytt stil med ‹ og › eller ved å sveipe sideveis på stilnavnet.</li>
-    <li>Hjulene viser hvert instrument. Dra opp for flere slag og ned for færre. Trykk på et punkt for å slå det av eller på, og trykk i midten for å flytte mønsteret.</li>
-    <li>Endringene dine lagres som stilen «My Beat».</li>
-    <li>Knappen under hvert hjul demper eller slår på instrumentet.</li>
+    <li>Bytt stil med pilene ‹ › eller ved å sveipe sideveis på stilnavnet.</li>
+    <li>Hvert hjul er ett instrument, og prikkene er slagene. Dra opp på et hjul for flere slag og ned for færre. Trykk på en prikk for å slå den av eller på. Trykk i midten for å flytte slagene ett steg.</li>
+    <li>Endrer du et beat, lagres det som stilen «My Beat».</li>
+    <li>Knappen under hjulet slår instrumentet av eller på.</li>
   </ul>
-  <h3>Fokusvisning</h3>
+  <h3>Stor visning</h3>
   <ul>
-    <li>Trykk på ringene øverst for en stor, enkel visning.</li>
-    <li>Dra opp eller ned for tempo, sveip sideveis for å bytte stil, og trykk på ringene for å gå tilbake.</li>
+    <li>Trykk på ringene øverst til høyre for å få en stor, enkel visning.</li>
+    <li>Dra opp eller ned for å endre tempo. Sveip sideveis for å bytte stil. Trykk på ringene for å gå tilbake.</li>
   </ul>
   <h3>Gitar og mikrofon</h3>
   <ul>
-    <li>De seks strekene er gitarstrengene E A D G B E. De beveger seg når appen hører deg spille.</li>
-    <li>Bruk hodetelefoner, så mikrofonen ikke forveksler trommene med gitaren. Bruker du høyttaler, slå på det valget under Innstillinger.</li>
-    <li>Hører ikke appen gitaren gjennom en USB-forsterker, velg riktig lydinngang under Innstillinger.</li>
+    <li>De seks strekene er gitarstrengene, fra dypeste til lyseste. De beveger seg når appen hører deg spille.</li>
+    <li>Bruk hodetelefoner hvis du kan. Da hører ikke mikrofonen trommene. Bruker du høyttaler, slå på «Trommene spilles på høyttaler» under Innstillinger.</li>
+    <li>Hører ikke appen gitaren? Skru opp «Hvor lett appen hører gitaren», eller velg en annen mikrofon under Innstillinger.</li>
   </ul>
-  <h3>Lyd og skjerm</h3>
+  <h3>Menyen nederst</h3>
   <ul>
-    <li>Velg trommesett under Lyd. «Ekte, myk» passer godt til akustisk gitar.</li>
-    <li>Innteller, breaks og når trommene skal stoppe, velger du under Spilling. Innstillinger har volum, mikrofon og skjerm.</li>
-    <li>Beaten prøver å spille videre med skjermen av, men iPhone kan stoppe den. Er du usikker, la «Hold skjermen på» stå på.</li>
+    <li><b>Spilling:</b> Nedtelling, break og når trommene skal stoppe.</li>
+    <li><b>Lyd:</b> Trommesett og basstromme. «Ekte, myk» passer godt til akustisk gitar.</li>
+    <li><b>Innstillinger:</b> Volum, mikrofon og skjerm.</li>
+    <li>Trommene prøver å spille videre når skjermen er av, men iPhone kan stoppe dem. La «Hold skjermen på» stå på for å være sikker.</li>
   </ul>
-  <p style="font-size:13px;opacity:.6;margin:16px 0 0">v. 0.131</p>
+  <p style="font-size:13px;opacity:.6;margin:16px 0 0">v. 0.132</p>
 </div>
 </section>
 <nav class="bar" aria-label="Meny"><button data-sh="stil" aria-pressed="false" aria-label="Spilling"><svg viewBox="0 0 24 24"><path d="M4.5 20.5L17 6M19.5 20.5L7 6"/><circle cx="18" cy="5" r="1.6"/><circle cx="6" cy="5" r="1.6"/></svg><span>Spilling</span></button><button data-sh="lyd" aria-pressed="false" aria-label="Lyd"><svg viewBox="0 0 24 24"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path d="M15.5 9a4 4 0 0 1 0 6M18.5 6.5a7.5 7.5 0 0 1 0 11"/></svg><span>Lyd</span></button><button data-sh="inst" aria-pressed="false" aria-label="Innstillinger"><svg viewBox="0 0 24 24"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg><span>Innstillinger</span></button><button data-sh="hjelp" aria-pressed="false" aria-label="Hjelp"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.7.3-1 .9-1 1.6v.6"/><circle cx="12" cy="17.3" r=".6" fill="currentColor"/></svg><span>Hjelp</span></button></nav>
@@ -335,8 +341,11 @@ async function resumeAudio(){if(!ctx)return;
   try{await Promise.race([ctx.resume(),new Promise(r=>setTimeout(r,400))])}catch(e){}
   if(ctx.state!=='running')setTimeout(()=>{try{ctx.resume()}catch(e){}},300)}
 // show unexpected errors on screen, so a stuck button tells us why
-window.addEventListener('error',e=>{try{say('Feil: '+(e.message||e))}catch(x){}});
-window.addEventListener('unhandledrejection',e=>{try{say('Feil: '+((e.reason&&e.reason.message)||e.reason))}catch(x){}});
+// short message at the bottom of the screen, for things the user needs to know
+function toast(m){let t=document.getElementById('toast');if(!t){t=document.createElement('div');t.id='toast';t.setAttribute('role','status');document.body.appendChild(t)}
+  t.textContent=m;t.classList.add('on');clearTimeout(t._h);t._h=setTimeout(()=>t.classList.remove('on'),6000)}
+window.addEventListener('error',e=>{try{toast('Noe gikk galt: '+(e.message||e))}catch(x){}});
+window.addEventListener('unhandledrejection',e=>{try{toast('Noe gikk galt: '+((e.reason&&e.reason.message)||e.reason))}catch(x){}});
 function initAudio(){
   if(ctx) return;
   ctx=new (window.AudioContext||window.webkitAudioContext)();
@@ -451,7 +460,7 @@ for(const k of ['akustisk','kost','cajon','elektro']){const K=KITS[k];K.A=K.A||(
 }
 KITS.akustisk.hide=true;
 function kitInfo(){const e=$('kitinfo');if(!e)return;
-  e.textContent=KITS[kit].hide||kit==='kost'||kit==='cajon'||kit==='elektro'?'Syntetisk lyd laget i nettleseren.':smpState==='laster'?'Laster trommelyder …':smpState==='feil'?'Fant ikke trommelydene her, bruker syntetisk lyd i stedet.':'Ekte trommer: AVL Drumkits av Glen MacArthur (CC BY-SA). Congas, bongos, claves og cáscara: VCSL (CC0).'}
+  e.textContent=KITS[kit].hide||kit==='kost'||kit==='cajon'||kit==='elektro'?'Dette settet lages av appen selv, uten opptak.':smpState==='laster'?'Laster trommelyder …':smpState==='feil'?'Fikk ikke lastet trommeopptakene. Appen lager lyden selv i stedet.':'Trommeopptak: AVL Drumkits av Glen MacArthur (CC BY-SA). Congas, bongos, claves og cáscara: VCSL (CC0).'}
 const j=v=>v*(.88+Math.random()*.2);
 const curKit=()=>STY[style].kit||kit;
 const lane=(k,t,v)=>KITS[curKit()][k](t,j(v));
@@ -922,10 +931,10 @@ async function start(){
     if(micId)a.deviceId={exact:micId};
     try{stream=await navigator.mediaDevices.getUserMedia({audio:a})}
     catch(e2){if(!micId)throw e2;delete a.deviceId;stream=await navigator.mediaDevices.getUserMedia({audio:a})}
-    const tr=stream.getAudioTracks()[0];$('michint').textContent=tr&&tr.label?'Lytter via: '+tr.label:'';
+    const tr=stream.getAudioTracks()[0];$('michint').textContent=tr&&tr.label?'Lytter med: '+tr.label:'';
     listInputs();
   }catch(e){
-    say('Mikrofonen er blokkert i denne visningen. Åpne Trommis-filen i en vanlig nettleser for å bruke mikrofonen, eller bruk «Tap beat» og avspillingsknappen her.');
+    toast('Appen får ikke bruke mikrofonen. Gi tilgang i telefonens innstillinger, eller bruk Tap beat og play.');
     return;
   }
   const src=ctx.createMediaStreamSource(stream);
@@ -968,13 +977,13 @@ async function listInputs(changed){
   let ds=[];try{ds=(await navigator.mediaDevices.enumerateDevices()).filter(d=>d.kind==='audioinput')}catch(e){return}
   const sel=$('micsel'),cur=micId;sel.textContent='';
   const add=(v,t)=>{const o=document.createElement('option');o.value=v;o.textContent=t;sel.appendChild(o)};
-  add('','Automatisk');
-  ds.forEach((d,i)=>{if(d.deviceId&&d.deviceId!=='default')add(d.deviceId,d.label||('Inngang '+(i+1)))});
+  add('','Telefonens vanlige mikrofon');
+  ds.forEach((d,i)=>{if(d.deviceId&&d.deviceId!=='default')add(d.deviceId,d.label||('Mikrofon '+(i+1)))});
   sel.value=[...sel.options].some(o=>o.value===cur)?cur:'';
   const ids=ds.map(d=>d.deviceId).join(',');
   if(changed&&knownIns!==null&&ids!==knownIns){
     const had=knownIns,now=ds.filter(d=>d.deviceId&&!had.includes(d.deviceId));
-    $('michint').textContent=now.length?'Ny lydenhet: '+(now[0].label||'ukjent')+'. Velg inngang over hvis gitaren ikke høres.':'En lydenhet ble koblet fra.';
+    $('michint').textContent=now.length?'Ny lydenhet koblet til: '+(now[0].label||'ukjent')+'. Hører ikke appen gitaren, velg mikrofon over.':'En lydenhet ble koblet fra.';
     if(cur&&!ds.some(d=>d.deviceId===cur)){micId='';sel.value=''}
     if(listening){micOff();start()}
   }
@@ -1117,7 +1126,7 @@ for(const btn of document.querySelectorAll('.tb [data-d]')){
 let wl=null;
 async function wakeOn(){
   if(!$('wake').checked||wl)return;
-  if(!('wakeLock' in navigator)){say('Denne nettleseren kan ikke holde skjermen på. Skru av automatisk skjermlås i telefoninnstillingene mens du spiller.');return}
+  if(!('wakeLock' in navigator)){toast('Denne nettleseren kan ikke holde skjermen på. Slå av automatisk skjermlås i telefonens innstillinger mens du spiller.');return}
   try{wl=await navigator.wakeLock.request('screen');wl.addEventListener('release',()=>{wl=null})}catch(e){}
 }
 function wakeOff(){if(wl){wl.release().catch(()=>{});wl=null}}
@@ -1246,7 +1255,7 @@ for(const el of [$('grid')]){
 chips();grid();
 
 // Home-screen apps keep an old copy of the page: look for a newer version and load it
-const APPV=131;
+const APPV=132;
 async function checkUpdate(){
   try{const ac=new AbortController();setTimeout(()=>ac.abort(),6000);const r=await fetch('./?nocache='+Date.now(),{cache:'no-store',signal:ac.signal});const t=await r.text();
     const m=t.match(/const APPV=(\d+);/);
