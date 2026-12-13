@@ -259,7 +259,7 @@ html.noscroll::-webkit-scrollbar,html.noscroll body::-webkit-scrollbar{display:n
     <li>«Ekte, myk» bruker kantslag og shaker, og passer godt til akustisk gitar.</li>
     <li>Vil du styre tempoet selv, dra i glideren eller bruk −/+ (hold inne for å gå fort). Da står den på «Manuelt» og venter på at du spiller før trommene starter. Trykk på knappen for å gå tilbake til «Auto».</li>
   </ul>
-  <p style="font-size:13px;opacity:.6;margin:16px 0 0">Versjon 109</p>
+  <p style="font-size:13px;opacity:.6;margin:16px 0 0">Versjon 110</p>
 </div>
 </section>
 <nav class="bar" aria-label="Meny"><button data-sh="stil" aria-pressed="false" aria-label="Stil"><svg viewBox="0 0 24 24"><path d="M9 18V6l11-2v12"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/></svg><span>Stil</span></button><button data-sh="lyd" aria-pressed="false" aria-label="Lyd"><svg viewBox="0 0 24 24"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path d="M15.5 9a4 4 0 0 1 0 6M18.5 6.5a7.5 7.5 0 0 1 0 11"/></svg><span>Lyd</span></button><button data-sh="inst" aria-pressed="false" aria-label="Innstillinger"><svg viewBox="0 0 24 24"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg><span>Innstillinger</span></button><button data-sh="hjelp" aria-pressed="false" aria-label="Hjelp"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.7.3-1 .9-1 1.6v.6"/><circle cx="12" cy="17.3" r=".6" fill="currentColor"/></svg><span>Hjelp</span></button></nav>
@@ -534,15 +534,21 @@ function drawWave(){
   if(focusOn){const c=$('bigwave');renderRings(c,c.clientWidth||300);$('fbpm').firstChild.textContent=Math.round(bpm)}
 }
 // Countdown ripple: the three rings swell slightly and settle, inner ring first
-let ripAt=-1e9,ripPh=[0,0,0];function ripple(){ripAt=performance.now();ripPh=ripPh.map(()=>Math.random()*6.28)}
+let ripAt=-1e9,ripPh=[0,0,0];const ripFront=t=>t*.62; // wave front radius (share of the canvas) after t seconds
+function ripple(){ripAt=performance.now();ripPh=ripPh.map(()=>Math.random()*6.28)}
 function renderRings(cv,S){
   if(!cv)return;const rt=(performance.now()-ripAt)/1000;const dpr=window.devicePixelRatio||1,px=Math.round(S*dpr);
   if(cv.width!==px){cv.width=cv.height=px}
   const g=cv.getContext('2d'),k=S/136;g.setTransform(dpr,0,0,dpr,0,0);g.clearRect(0,0,S,S);
+  if(rt>0&&rt<1.1){for(let q=0;q<3;q++){const fr=ripFront(rt)-q*.085;if(fr<=.02||fr>.5)continue;
+      const al=.32*Math.exp(-rt*2.2)*(1-q*.3)*Math.min(1,(.5-fr)/.08);
+      g.beginPath();g.arc(S/2,S/2,fr*S,0,Math.PI*2);g.lineWidth=Math.max(1,1.4*k);g.strokeStyle='rgba(255,180,120,'+al.toFixed(3)+')';g.stroke()}}
   for(let i=0;i<WR.length;i++){const R=WR[i];
-    // the wave travels outward: innermost ring first, each next ring a little later and a little softer
-    const d=WR.length-1-i,tt=rt-d*.13,on=tt>0&&tt<1.6,env=on?Math.exp(-tt*3.2):0;
-    const sc=on?1+(.12-.025*d)*env*Math.sin(tt*11):1,wob=on?.045*env*Math.sin(Math.min(1,tt*8)*Math.PI/2):0,wp=ripPh[i]+(on?tt*2.5:0);
+    // like a stone dropped in water: a wave front runs out from the middle; each ring is lifted
+    // as the front passes it (out, back, a smaller one after), so the innermost moves first
+    const r0=R.r,x=ripFront(rt)-r0,on=rt>0&&rt<1.4,env=on?Math.exp(-rt*1.6):0;
+    const disp=on?.034*env*Math.exp(-x*x/(2*.045*.045))*Math.cos(2*Math.PI*x/.11):0;
+    const sc=1+disp/r0,wob=on?.12*Math.abs(disp)/r0:0,wp=ripPh[i]+rt*2;
     const base=S/2*R.r*2*sc,amp=base*R.a*R.e;
     g.beginPath();
     for(let n=0;n<=120;n++){const th=n/120*Math.PI*2;
@@ -1194,7 +1200,7 @@ for(const el of [$('grid')]){
 chips();grid();
 
 // Home-screen apps keep an old copy of the page: look for a newer version and load it
-const APPV=109;
+const APPV=110;
 async function checkUpdate(){
   try{const r=await fetch('./?nocache='+Date.now(),{cache:'no-store'});const t=await r.text();
     const m=t.match(/const APPV=(\d+);/);
