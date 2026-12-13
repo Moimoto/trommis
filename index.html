@@ -159,6 +159,19 @@ h2{margin:0}
 .bar button[aria-pressed=true]{color:var(--acc)}
 main{padding-bottom:calc(96px + env(safe-area-inset-bottom))}
 </style>
+<style>
+#focus{position:fixed;inset:0;z-index:50;display:grid;place-items:center;align-content:center;gap:18px;padding:env(safe-area-inset-top) 16px env(safe-area-inset-bottom);
+  background:radial-gradient(120% 90% at 50% 40%,#170d22 0%,#0b0612 45%,#030205 100%);opacity:0;pointer-events:none;transition:opacity .45s ease}
+#focus.on{opacity:1;pointer-events:auto}
+#bigwave{width:min(86vw,62vh,560px);height:min(86vw,62vh,560px);display:block;cursor:pointer;transform-origin:0 0;will-change:transform}
+#fbpm{font-size:56px;font-weight:800;line-height:1;font-variant-numeric:tabular-nums;letter-spacing:-.02em;opacity:0;transform:translateY(12px);transition:opacity .4s ease .15s,transform .4s ease .15s}
+#fbpm small{font-size:15px;font-weight:700;opacity:.7;margin-left:6px;letter-spacing:0}
+#fplay{width:64px;height:64px;min-height:0;padding:0;border-radius:50%;background:var(--warm);color:#1a0c04;display:grid;place-items:center;opacity:0;transform:translateY(12px);transition:opacity .4s ease .22s,transform .4s ease .22s}
+#fplay svg{width:24px;height:24px;fill:currentColor}#fplay .ps{display:none}#fplay.on .pl{display:none}#fplay.on .ps{display:block}
+#focus.on #fbpm,#focus.on #fplay{opacity:1;transform:none}
+#wave{cursor:pointer}
+</style>
+<div id="focus" aria-hidden="true"><canvas id="bigwave" aria-label="Lukk fokusvisning"></canvas><div id="fbpm"><span>100</span><small>BPM</small></div><button id="fplay" aria-label="Spill av"><svg class="pl" viewBox="0 0 24 24"><path d="M8 5.5v13a1 1 0 0 0 1.5.86l10.5-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5z"/></svg><svg class="ps" viewBox="0 0 24 24"><rect x="6" y="5" width="4.2" height="14" rx="1.2"/><rect x="13.8" y="5" width="4.2" height="14" rx="1.2"/></svg></button></div>
 <div class="scrim" id="scrim" hidden></div>
 <section class="sheet" id="sh-stil" hidden aria-label="Stil"><div class="sh-h"><h2>Stil</h2><button class="sh-x" aria-label="Lukk">✕</button></div>
 <div class="chips" id="styles"></div>
@@ -217,6 +230,7 @@ main{padding-bottom:calc(96px + env(safe-area-inset-bottom))}
     <li>Den lille «gitar»-ringen beveger seg med lyden fra mikrofonen og blir oransje mens appen hører at gitaren klinger. Er den hvit lenge nok, stopper trommene.</li>
     <li>Sveip sideveis på stilnavnet for å bytte stil, eller trykk på ‹ og ›.</li>
     <li>Lag ditt eget beat med hjulene på forsiden: dra oppover på et hjul for flere slag og nedover for færre, trykk på et punkt for å slå det av eller på, og trykk i midten for å flytte mønsteret ett steg. Beatet lagres som «My Beat» under Stil.</li>
+    <li>Trykk på ringene øverst for en stor, enkel visning med bare ringene, tempoet og play-knappen. Trykk på ringene igjen for å gå tilbake.</li>
     <li>Hold inne avspillingsknappen mens beatet går, så kommer outroen inn på neste takt og beatet avslutter. Et vanlig trykk stopper med en gang.</li>
     <li>Bruker du forsterker eller høyttaler via USB, kan telefonen bytte til den enhetens inngang. Hører ikke appen gitaren, velg telefonens mikrofon under Innstillinger → Lydinngang. Er gitaren koblet direkte til forsterkeren, velg forsterkerens inngang – da hører appen bare gitaren.</li>
     <li>Bruk hodetelefoner, så mikrofonen ikke hører trommene og forveksler dem med gitaren.</li>
@@ -224,7 +238,7 @@ main{padding-bottom:calc(96px + env(safe-area-inset-bottom))}
     <li>«Ekte, myk» bruker kantslag og shaker, og passer godt til akustisk gitar.</li>
     <li>Vil du styre tempoet selv, dra i glideren eller bruk −/+ (hold inne for å gå fort). Da står den på «Manuelt» og venter på at du spiller før trommene starter. Trykk på knappen for å gå tilbake til «Auto».</li>
   </ul>
-  <p style="font-size:13px;opacity:.6;margin:16px 0 0">Versjon 82</p>
+  <p style="font-size:13px;opacity:.6;margin:16px 0 0">Versjon 83</p>
 </div>
 </section>
 <nav class="bar" aria-label="Meny"><button data-sh="stil" aria-pressed="false" aria-label="Stil"><svg viewBox="0 0 24 24"><path d="M9 18V6l11-2v12"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/></svg><span>Stil</span></button><button data-sh="lyd" aria-pressed="false" aria-label="Lyd"><svg viewBox="0 0 24 24"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path d="M15.5 9a4 4 0 0 1 0 6M18.5 6.5a7.5 7.5 0 0 1 0 11"/></svg><span>Lyd</span></button><button data-sh="inst" aria-pressed="false" aria-label="Innstillinger"><svg viewBox="0 0 24 24"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg><span>Innstillinger</span></button><button data-sh="hjelp" aria-pressed="false" aria-label="Hjelp"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.7.3-1 .9-1 1.6v.6"/><circle cx="12" cy="17.3" r=".6" fill="currentColor"/></svg><span>Hjelp</span></button></nav>
@@ -394,7 +408,22 @@ const at=(s,i)=>VEL[(s||'')[i]]||0;
 const WR=[{r:.34,w:3,c:'#ff8a2b',d:.26,a:.22},{r:.25,w:2.2,c:'#f4ece4',d:.18,a:.26},{r:.16,w:1.6,c:'rgba(244,236,228,.55)',d:.1,a:.3}];
 const wq=[];for(const R of WR){R.e=0;R.p=[Math.random()*6,Math.random()*6,Math.random()*6]}
 function wev(k,t,v){wq.push([k,t,v]);if(wq.length>96)wq.shift()}
-let wlast=0;
+let wlast=0,focusOn=false;
+// Focus view: tap the rings to open a big, simple view; tap again to go back.
+// The big rings grow out of the small ones (FLIP animation) and shrink back into them.
+function flip(open){
+  const f=$('focus'),big=$('bigwave'),sm=$('wave');
+  const a=sm.getBoundingClientRect();
+  if(open){focusOn=true;f.classList.add('on');f.setAttribute('aria-hidden','false');renderRings(big,big.clientWidth||300)}
+  const b=big.getBoundingClientRect(),sc=a.width/b.width,tx=a.left-b.left,ty=a.top-b.top;
+  const from=`translate(${tx}px,${ty}px) scale(${sc})`;
+  big.style.transition='none';big.style.transform=open?from:'none';void big.offsetWidth;
+  big.style.transition='transform .55s cubic-bezier(.2,.8,.2,1)';big.style.transform=open?'none':from;
+  sm.style.transition='opacity .2s';sm.style.opacity=open?'0':'0';
+  if(!open){f.classList.remove('on');f.setAttribute('aria-hidden','true');
+    setTimeout(()=>{focusOn=false;sm.style.opacity='1';big.style.transition='none';big.style.transform='none'},520)}
+}
+
 // Guitar ring: an organic outline that moves with the mic signal and fades from white
 // to orange while the guitar is heard
 const GR={e:0,lv:0,amt:0,p:[1,2,3],last:0,flash:0};
@@ -420,24 +449,27 @@ function drawGtr(nowp){
   g.strokeStyle='rgb('+c.join(',')+')';g.globalAlpha=listening?.6+.4*Math.max(a,GR.lv):.35;g.lineWidth=2;g.stroke();g.globalAlpha=1;
 }
 function drawWave(){
-  const cv=$('wave');if(!cv)return;const dpr=window.devicePixelRatio||1,S=136;
-  if(cv.width!==S*dpr){cv.width=cv.height=S*dpr}
-  const g=cv.getContext('2d');g.setTransform(dpr,0,0,dpr,0,0);g.clearRect(0,0,S,S);
   const now=performance.now()/1000,dt=Math.min(.1,now-(wlast||now));wlast=now;
   if(ctx){const ct=ctx.currentTime-lat();
     for(let i=wq.length-1;i>=0;i--){const [k,t,v]=wq[i];if(t<=ct){const R=WR[k];R.e=Math.max(R.e,v);R.p=R.p.map(x=>x+1+Math.random()*2);wq.splice(i,1)}}}
+  for(const R of WR){R.e*=Math.exp(-dt/R.d);if(!playing&&R.e<.002)R.e=0;R.p=R.p.map((x,j)=>x+dt*(.4+j*.3))}
+  renderRings($('wave'),136);
+  if(focusOn){const c=$('bigwave');renderRings(c,c.clientWidth||300);$('fbpm').firstChild.textContent=Math.round(bpm)}
+}
+function renderRings(cv,S){
+  if(!cv)return;const dpr=window.devicePixelRatio||1,px=Math.round(S*dpr);
+  if(cv.width!==px){cv.width=cv.height=px}
+  const g=cv.getContext('2d'),k=S/136;g.setTransform(dpr,0,0,dpr,0,0);g.clearRect(0,0,S,S);
   for(const R of WR){
-    R.e*=Math.exp(-dt/R.d);if(!playing&&R.e<.002)R.e=0;
-    R.p=R.p.map((x,j)=>x+dt*(.4+j*.3));
     const base=S/2*R.r*2,amp=base*R.a*R.e;
     g.beginPath();
-    for(let n=0;n<=96;n++){const th=n/96*Math.PI*2;
+    for(let n=0;n<=120;n++){const th=n/120*Math.PI*2;
       const r=base*(1+.24*R.e)+amp*(.55*Math.sin(3*th+R.p[0])+.3*Math.sin(5*th+R.p[1])+.15*Math.sin(8*th+R.p[2]));
       const x=S/2+r*Math.cos(th),y=S/2+r*Math.sin(th);n?g.lineTo(x,y):g.moveTo(x,y)}
-    g.closePath();g.lineWidth=R.w;g.strokeStyle=R.c;g.globalAlpha=.55+.45*Math.min(1,R.e*1.5);g.stroke();
+    g.closePath();g.lineWidth=R.w*Math.max(1,k*.8);g.strokeStyle=R.c;g.globalAlpha=.55+.45*Math.min(1,R.e*1.5);g.stroke();
   }
   g.globalAlpha=1;
-  if(tapNum!==null){g.fillStyle='#fff';g.font='800 30px Archivo,system-ui,sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText(String(tapNum),S/2,S/2+1)}
+  if(tapNum!==null){g.fillStyle='#fff';g.font='800 '+Math.round(30*k)+'px Archivo,system-ui,sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText(String(tapNum),S/2,S/2+k)}
 }
 const tHits=[];function tone_(t,d){tHits.push([t,d]);if(tHits.length>24)tHits.shift()}
 // is the mic (analysed over the last ~90 ms) likely hearing one of our own tonal drums right now?
@@ -771,7 +803,7 @@ function stop(){
 function say(s){const e=$('status');if(e)e.textContent=s}
 function ui(){
   micUI();
-  const go=$('go'),pb=$('play');pb.classList.toggle('on',playing);pb.setAttribute('aria-label',playing?'Pause':'Spill av');
+  const go=$('go'),pb=$('play');pb.classList.toggle('on',playing);const fp=$('fplay');if(fp){fp.classList.toggle('on',playing);fp.setAttribute('aria-label',playing?'Pause':'Spill av')}pb.setAttribute('aria-label',playing?'Pause':'Spill av');
   go.classList.toggle('stop',listening);go.setAttribute('aria-pressed',String(listening));go.setAttribute('aria-label',listening?'Slå av mikrofonen':'Lytt på gitaren');
   if(playing&&listening)say('Følger deg. Hold et jevnt tempo, så justerer trommene seg etter deg.');
   else if(playing)say('Spiller uten mikrofon. Trykk takten for å justere tempo og slag.');
@@ -820,6 +852,10 @@ $('play').addEventListener('pointerdown',e=>{
 });
 for(const ev of ['pointerup','pointerleave','pointercancel'])$('play').addEventListener(ev,()=>{clearTimeout(lpT);$('play').classList.remove('press')});
 $('play').addEventListener('contextmenu',e=>e.preventDefault());
+$('wave').addEventListener('click',()=>{if(!focusOn)flip(true)});
+$('bigwave').addEventListener('click',()=>{if(focusOn)flip(false)});
+$('fplay').addEventListener('click',()=>$('play').onclick());
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&focusOn)flip(false)});
 $('play').onclick=async()=>{if(longFired){longFired=false;return}
   initAudio();try{await ctx.resume()}catch(e){}if(playing){playing=false;outro=null;outroReq=false;$('play').classList.remove('armed');ui()}else startDrums(ctx.currentTime+.1)};
 // Tap tempo: 4 taps set the tempo, the number counts 1-2-3-4 inside the rings and the
@@ -1026,7 +1062,7 @@ for(const el of [$('grid')]){
 chips();grid();
 
 // Home-screen apps keep an old copy of the page: look for a newer version and load it
-const APPV=82;
+const APPV=83;
 async function checkUpdate(){
   try{const r=await fetch('./?nocache='+Date.now(),{cache:'no-store'});const t=await r.text();
     const m=t.match(/const APPV=(\d+);/);
