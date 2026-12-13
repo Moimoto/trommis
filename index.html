@@ -93,7 +93,7 @@ h1{font-size:34px;line-height:1.05;margin:0;font-weight:800}
 <div class="main">
   <button id="go" aria-label="Lytt på gitaren" aria-pressed="false"><svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21M8.5 21h7"/></svg></button>
   <button id="play" aria-label="Spill av"><svg class="pl" viewBox="0 0 24 24"><path d="M8 5.5v13a1 1 0 0 0 1.5.86l10.5-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5z"/></svg><svg class="ps" viewBox="0 0 24 24"><rect x="6" y="5" width="4.2" height="14" rx="1.2"/><rect x="13.8" y="5" width="4.2" height="14" rx="1.2"/></svg></button>
-  <button id="tap">Trykk takt</button>
+  <button id="tap">Tap beat</button>
 </div>
 
 <style>
@@ -202,11 +202,11 @@ main{padding-bottom:calc(96px + env(safe-area-inset-bottom))}
     <li>Sveip sideveis på stilnavnet for å bytte stil, eller trykk på ‹ og ›.</li>
     <li>Lag ditt eget beat med hjulene på forsiden: dra oppover på et hjul for flere slag og nedover for færre, trykk på et punkt for å slå det av eller på, og trykk i midten for å flytte mønsteret ett steg. Beatet lagres som «Eget» under Stil.</li>
     <li>Bruk hodetelefoner, så mikrofonen ikke hører trommene og forveksler dem med gitaren.</li>
-    <li>Vil du bestemme tempoet selv: trykk «Trykk takt» 4 ganger i tempoet du vil ha. Tallet i ringene teller 1–2–3–4, og beatet starter på slag 5 selv om du fortsetter å trykke. Holder du knappen inne på slag 5, bremser du: beatet stopper. Mikrofonen brukes ikke til dette.</li>
+    <li>Vil du bestemme tempoet selv: trykk «Tap beat» 4 ganger i tempoet du vil ha. Tallet i ringene teller 1–2–3–4, og beatet starter på slag 5 selv om du fortsetter å trykke. Holder du knappen inne på slag 5, bremser du: beatet stopper. Mikrofonen brukes ikke til dette.</li>
     <li>«Ekte, myk» bruker kantslag og shaker, og passer godt til akustisk gitar.</li>
     <li>Vil du styre tempoet selv, dra i glideren eller bruk −/+ (hold inne for å gå fort). Da står den på «Manuelt» og venter på at du spiller før trommene starter. Trykk på knappen for å gå tilbake til «Auto».</li>
   </ul>
-  <p style="font-size:13px;opacity:.6;margin:16px 0 0">Versjon 63</p>
+  <p style="font-size:13px;opacity:.6;margin:16px 0 0">Versjon 64</p>
 </div>
 </section>
 <nav class="bar" aria-label="Meny"><button data-sh="stil" aria-pressed="false" aria-label="Stil"><svg viewBox="0 0 24 24"><path d="M9 18V6l11-2v12"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/></svg><span>Stil</span></button><button data-sh="lyd" aria-pressed="false" aria-label="Lyd"><svg viewBox="0 0 24 24"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path d="M15.5 9a4 4 0 0 1 0 6M18.5 6.5a7.5 7.5 0 0 1 0 11"/></svg><span>Lyd</span></button><button data-sh="inst" aria-pressed="false" aria-label="Innstillinger"><svg viewBox="0 0 24 24"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg><span>Innstillinger</span></button><button data-sh="hjelp" aria-pressed="false" aria-label="Hjelp"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.7.3-1 .9-1 1.6v.6"/><circle cx="12" cy="17.3" r=".6" fill="currentColor"/></svg><span>Hjelp</span></button></nav>
@@ -614,7 +614,7 @@ async function start(){
   try{
     stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:spk,noiseSuppression:false,autoGainControl:false}});
   }catch(e){
-    say('Mikrofonen er blokkert i denne visningen. Åpne Trommis-filen i en vanlig nettleser for å bruke mikrofonen, eller bruk «Trykk takt» og avspillingsknappen her.');
+    say('Mikrofonen er blokkert i denne visningen. Åpne Trommis-filen i en vanlig nettleser for å bruke mikrofonen, eller bruk «Tap beat» og avspillingsknappen her.');
     return;
   }
   const src=ctx.createMediaStreamSource(stream);
@@ -659,7 +659,7 @@ $('play').onclick=async()=>{initAudio();try{await ctx.resume()}catch(e){}if(play
 // beat starts on beat 5, even if you keep tapping. Holding the button down on beat 5 brakes:
 // the beat stops. The outer ring pulses on every tap.
 let clapMode=false,claps=[],lastHit=-1,tapNum=null,tapStartAt=null,tapHeld=false,tapDownAt=0;
-function clapUI(){const b=$('tap');b.textContent='Trykk takt';b.style.background='';b.style.color=''}
+function clapUI(){const b=$('tap');b.textContent='Tap beat';b.style.background='';b.style.color=''}
 function tapFlash(){const b=$('tap');b.classList.remove('fl');void b.offsetWidth;b.classList.add('fl')}
 function tapPulse(){const R=WR[0];R.e=1;R.p=R.p.map(x=>x+1+Math.random()*2)}
 function tapReset(){clapMode=false;claps=[];tapNum=null;tapStartAt=null;clapUI();micUI()}
@@ -851,7 +851,7 @@ for(const el of [$('grid')]){
 chips();grid();
 
 // Home-screen apps keep an old copy of the page: look for a newer version and load it
-const APPV=63;
+const APPV=64;
 async function checkUpdate(){
   try{const r=await fetch('./?nocache='+Date.now(),{cache:'no-store'});const t=await r.text();
     const m=t.match(/const APPV=(\d+);/);
