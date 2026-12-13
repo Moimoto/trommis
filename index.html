@@ -222,7 +222,7 @@ main{padding-bottom:calc(96px + env(safe-area-inset-bottom))}
     <li>«Ekte, myk» bruker kantslag og shaker, og passer godt til akustisk gitar.</li>
     <li>Vil du styre tempoet selv, dra i glideren eller bruk −/+ (hold inne for å gå fort). Da står den på «Manuelt» og venter på at du spiller før trommene starter. Trykk på knappen for å gå tilbake til «Auto».</li>
   </ul>
-  <p style="font-size:13px;opacity:.6;margin:16px 0 0">Versjon 79</p>
+  <p style="font-size:13px;opacity:.6;margin:16px 0 0">Versjon 80</p>
 </div>
 </section>
 <nav class="bar" aria-label="Meny"><button data-sh="stil" aria-pressed="false" aria-label="Stil"><svg viewBox="0 0 24 24"><path d="M9 18V6l11-2v12"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/></svg><span>Stil</span></button><button data-sh="lyd" aria-pressed="false" aria-label="Lyd"><svg viewBox="0 0 24 24"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path d="M15.5 9a4 4 0 0 1 0 6M18.5 6.5a7.5 7.5 0 0 1 0 11"/></svg><span>Lyd</span></button><button data-sh="inst" aria-pressed="false" aria-label="Innstillinger"><svg viewBox="0 0 24 24"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg><span>Innstillinger</span></button><button data-sh="hjelp" aria-pressed="false" aria-label="Hjelp"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.7.3-1 .9-1 1.6v.6"/><circle cx="12" cy="17.3" r=".6" fill="currentColor"/></svg><span>Hjelp</span></button></nav>
@@ -444,7 +444,7 @@ function play(i,t){
   t+=Math.random()*.006;
   const P=STY[style],fill=$('fill').checked;
   dst=P.pump?pumpBus:null;
-  const cymNow=$('cym').checked&&!P.nocym&&i===0&&bar%8===0,fillNow=fill&&!P.nofill&&bar%8===7&&i>=12;
+  const cymNow=$('cym').checked&&hasCym(P)&&i===0&&bar%8===0,fillNow=fill&&!P.nofill&&bar%8===7&&i>=12;
   if(cymNow||fillNow||['K','S','A','R','H','O','T','M','Q','U','V','P','N','D'].some(k=>at(P[k],i))){hits.push(t);if(hits.length>48)hits.shift()}
   const on=k=>P[k]&&!muted[k];
   if(cymNow&&!muted.H){crash(t,.8);wev(2,t,1)}
@@ -480,7 +480,7 @@ const OUT={
   disco:{K:'x...x...x...x...',S:'....x.......xxxx',O:'..x...x...x.....',end:'CK'},
   ballade:{K:'x.........x.....',S:'....x...........',F1:'..........x.x...',F2:'.............x.x',end:'C'},
   country:{K:'x.......x.......',S:'....x.......x.x.',T:'....x.......x...',end:'CK'},
-  train:{K:'X...x...X...x...',S:'X.gxX.gxXxxxXxxx',end:'CKS'},
+  train:{K:'X...x...X...x...',S:'X.gxX.gxXxxxXxxx',end:'KS'},
   folk:{K:'x.......x.......',R:'....x.......x...',M:'xgxgxgxgxgxg....',end:'KR'},
   latin:{V:'..x.x...x..x..x.',N:'xgxgxg.gxgxg....',D:'......X.....X.X.',end:'VD'},
   salsa:{V:'..x.x...x..x..x.',P:'x.x.xx.xx.xx....',I:'............xxxx',end:'IU'},
@@ -493,6 +493,11 @@ const OUT={
   def:{K:'x.......x.......',S:'........x.x.xxxx',end:'CK'}
 };
 let outro=null;
+const hasCym=P=>!P.nocym&&!!(P.H||P.O);
+// the instruments an outro may use: only the style's own sounds (plus its fill drums)
+function setOf(P){const s=new Set(LANE_ORDER.filter(k=>typeof P[k]==='string'));
+  if(P.fill)P.fill.forEach(k=>s.add(k));else if(P.S||P.R){s.add('F1');s.add('F2')}
+  if(hasCym(P))s.add('C');return s}
 function outroHit(k,t,v){
   if(muted[k])return;
   const P=STY[style];
@@ -505,15 +510,13 @@ function outroHit(k,t,v){
   hits.push(t);if(hits.length>48)hits.shift();
 }
 function playOutro(i,t){
-  const O=OUT[style]||OUT.def;dst=STY[style].pump?pumpBus:null;
-  for(const k in O){if(k==='end')continue;const v=at(O[k],i);if(v)outroHit(k,t,Math.min(1,v+i/16*.25))}
+  const P=STY[style],O=OUT[style]||OUT.def,ok=setOf(P);dst=P.pump?pumpBus:null;
+  for(const k in O){if(k==='end'||!ok.has(k))continue;const v=at(O[k],i);if(v)outroHit(k,t,Math.min(1,v+i/16*.25))}
 }
 function outroEnd(t){
-  const O=OUT[style]||OUT.def;dst=null;
-  for(const k of O.end){
-    if(k==='C'&&STY[style].nocym)continue;
-    outroHit(k,t,k==='C'?.85:1);
-  }
+  const P=STY[style],O=OUT[style]||OUT.def,ok=setOf(P);dst=null;
+  let n=0;for(const k of O.end)if(ok.has(k)){outroHit(k,t,k==='C'?.85:1);n++}
+  if(!n){const f=[...ok].find(k=>k!=='C'&&!k.startsWith('F'));if(f)outroHit(f,t,1)} // own beat: end on its first sound
 }
 function tick(){
   if(!playing) return;
@@ -993,7 +996,7 @@ for(const el of [$('grid')]){
 chips();grid();
 
 // Home-screen apps keep an old copy of the page: look for a newer version and load it
-const APPV=79;
+const APPV=80;
 async function checkUpdate(){
   try{const r=await fetch('./?nocache='+Date.now(),{cache:'no-store'});const t=await r.text();
     const m=t.match(/const APPV=(\d+);/);
