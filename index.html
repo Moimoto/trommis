@@ -209,6 +209,8 @@ html.noscroll::-webkit-scrollbar,html.noscroll body::-webkit-scrollbar{display:n
 #fplay{width:64px;height:64px;min-height:0;padding:0;border-radius:50%;background:var(--warm);color:#1a0c04;display:grid;place-items:center;opacity:0;transform:translateY(28px);transition:opacity .55s ease .34s,transform .45s cubic-bezier(.22,1,.36,1) .34s}
 #fplay svg{width:24px;height:24px;fill:currentColor}#fplay .ps{display:none}#fplay.on .pl{display:none}#fplay.on .ps{display:block}
 #focus.on #fbpm,#focus.on #fplay{opacity:1;transform:none}
+#fplay{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;touch-action:none}
+#focus.on #fplay.press{transform:scale(1.07);transition:transform .5s ease-out}#focus.on #fplay.armed{transform:scale(1.09);transition:transform .15s ease-out}
 #focus:not(.on) #fbpm,#focus:not(.on) #fplay{transition-delay:0s;transition-duration:.18s}
 #wave{cursor:pointer}
 </style>
@@ -312,7 +314,7 @@ html.noscroll::-webkit-scrollbar,html.noscroll body::-webkit-scrollbar{display:n
     <li><b>Innstillinger:</b> Volum, mikrofon og skjerm.</li>
     <li>Trommene prøver å spille videre når skjermen er av, men iPhone kan stoppe dem. La «Hold skjermen på» stå på for å være sikker.</li>
   </ul>
-  <p style="font-size:13px;opacity:.6;margin:16px 0 0">v. 0.141</p>
+  <p style="font-size:13px;opacity:.6;margin:16px 0 0">v. 0.142</p>
 </div>
 </section>
 <nav class="bar" aria-label="Meny"><button data-sh="stil" aria-pressed="false" aria-label="Spilling"><svg viewBox="0 0 24 24"><ellipse cx="6" cy="18" rx="2.8" ry="2.3" fill="currentColor"/><ellipse cx="17" cy="16" rx="2.8" ry="2.3" fill="currentColor"/><path d="M8.7 18V6l11-2.5V16"/></svg><span>Spilling</span></button><button data-sh="lyd" aria-pressed="false" aria-label="Lyd"><svg viewBox="0 0 24 24"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path d="M15.5 9a4 4 0 0 1 0 6M18.5 6.5a7.5 7.5 0 0 1 0 11"/></svg><span>Lyd</span></button><button data-sh="inst" aria-pressed="false" aria-label="Innstillinger"><svg viewBox="0 0 24 24"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg><span>Innstillinger</span></button><button data-sh="hjelp" aria-pressed="false" aria-label="Hjelp"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.7.3-1 .9-1 1.6v.6"/><circle cx="12" cy="17.3" r=".6" fill="currentColor"/></svg><span>Hjelp</span></button></nav>
@@ -733,7 +735,7 @@ function tick(){
     // then a final hit on the next "1" and stop. If the guitar comes back, carry on.
     const barLen=4*60/bpm;
     const atBar=step%(STY[style].half?8:16)===0;
-    if(!outro&&atBar&&outroReq){outro={n:0,manual:true};outroReq=false;$('play').classList.remove('armed')}
+    if(!outro&&atBar&&outroReq){outro={n:0,manual:true};outroReq=false;setArmed(false)}
     if(!outro&&atBar&&listening&&$('autostop').checked&&nextT-lastGuitar>=(stopBars-1)*barLen+30/bpm)outro={n:0};
     if(outro&&!outro.manual&&nextT-lastGuitar<60/bpm)outro=null;
     if(outro&&outro.n>=16){outroEnd(nextT);outro=null;playing=false;onsets=[];setTimeout(()=>{autoMicOff();ui()},0);break}
@@ -1025,12 +1027,16 @@ function micOff(){
 $('go').onclick=()=>{micAuto=false;listening?micOff():start()};
 // short press: play/pause. Long press while playing: the outro comes in on the next bar.
 let lpT=null,longFired=false;
-$('play').addEventListener('pointerdown',e=>{
-  longFired=false;const b=$('play');b.classList.add('press');
-  clearTimeout(lpT);lpT=setTimeout(()=>{if(playing&&!outro){longFired=true;outroReq=true;b.classList.add('armed');haptic()}},500);
-});
-for(const ev of ['pointerup','pointerleave','pointercancel'])$('play').addEventListener(ev,()=>{clearTimeout(lpT);$('play').classList.remove('press')});
-$('play').addEventListener('contextmenu',e=>e.preventDefault());
+// the same on the big view's play button; both buttons show the "armed" state together
+function setArmed(on){for(const id of ['play','fplay']){const b=$(id);if(b)b.classList.toggle('armed',on)}}
+for(const id of ['play','fplay']){const b=$(id);
+  b.addEventListener('pointerdown',e=>{
+    longFired=false;b.classList.add('press');
+    clearTimeout(lpT);lpT=setTimeout(()=>{if(playing&&!outro){longFired=true;outroReq=true;setArmed(true);haptic()}},500);
+  });
+  for(const ev of ['pointerup','pointerleave','pointercancel'])b.addEventListener(ev,()=>{clearTimeout(lpT);b.classList.remove('press')});
+  b.addEventListener('contextmenu',e=>e.preventDefault());
+}
 $('wave').addEventListener('click',()=>{if(!focusOn)flip(true)});
 // the whole top area can be swiped sideways to change beat
 // One gesture handler for the whole focus view:
@@ -1060,7 +1066,7 @@ $('fplay').addEventListener('click',()=>$('play').onclick());
 // swipe up/down on the big BPM number: one BPM per 10 px
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&focusOn)flip(false)});
 $('play').onclick=async()=>{if(longFired){longFired=false;return}
-  initAudio();await resumeAudio();if(playing){playing=false;outro=null;outroReq=false;cntStart=null;tapNum=null;$('play').classList.remove('armed');autoMicOff();ui()}
+  initAudio();await resumeAudio();if(playing){playing=false;outro=null;outroReq=false;cntStart=null;tapNum=null;setArmed(false);autoMicOff();ui()}
   else if($('countin').checked){const t0=ctx.currentTime+.6,p=60/bpm;countIn(t0);startDrums(t0+4*p)}
   else startDrums(ctx.currentTime+.1)};
 // Count-in: 4-3-2-1 shown in the middle of the beat rings, without sound
@@ -1282,7 +1288,7 @@ for(const el of [$('grid')]){
 chips();grid();
 
 // Home-screen apps keep an old copy of the page: look for a newer version and load it
-const APPV=141;
+const APPV=142;
 async function checkUpdate(){
   try{const ac=new AbortController();setTimeout(()=>ac.abort(),6000);const r=await fetch('./?nocache='+Date.now(),{cache:'no-store',signal:ac.signal});const t=await r.text();
     const m=t.match(/const APPV=(\d+);/);
