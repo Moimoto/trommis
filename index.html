@@ -102,7 +102,7 @@ h1{font-size:34px;line-height:1.05;margin:0;font-weight:800}
 .gh b.in-l{animation:inl .22s ease-out}.gh b.in-r{animation:inr .22s ease-out}
 @keyframes inl{from{transform:translateX(40px);opacity:0}}@keyframes inr{from{transform:translateX(-40px);opacity:0}}
 .ga{width:44px;height:44px;min-height:0;padding:0;background:transparent;font-size:26px;line-height:1;color:rgba(255,255,255,.55);flex:none}
-.sd{display:flex;justify-content:center;gap:5px;margin:-4px 0 8px}.sd i{width:5px;height:5px;border-radius:50%;background:rgba(255,255,255,.25)}.sd i.on{background:var(--acc)}
+
 
 .gr{display:grid;grid-template-columns:64px repeat(16,minmax(0,1fr));gap:3px;align-items:center}
 .gr b{font-size:13px;font-weight:700}
@@ -174,6 +174,11 @@ main{padding-bottom:calc(96px + env(safe-area-inset-bottom))}
 <style>
 .wheels{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
 .wh{display:grid;justify-items:center;gap:4px;font-size:14px;font-weight:700}
+.wh.m svg{opacity:.3}
+.mu{display:flex;align-items:center;gap:6px;min-height:40px;padding:0 12px;border-radius:20px;background:rgba(255,255,255,.08);font-size:14px;font-weight:700}
+.mu svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.mu .off{display:none}.mu[aria-pressed=true] .on{display:none}.mu[aria-pressed=true] .off{display:block}
+.mu[aria-pressed=true]{color:rgba(255,255,255,.45);background:transparent;box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.2)}
 .wh svg{width:100%;max-width:140px;touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none}
 .wr{fill:none;stroke:rgba(255,255,255,.1);stroke-width:12}
 .wd{fill:rgba(255,255,255,.22)}.wd.q{fill:rgba(255,255,255,.4)}
@@ -194,7 +199,7 @@ main{padding-bottom:calc(96px + env(safe-area-inset-bottom))}
     <li>«Ekte, myk» bruker kantslag og shaker, og passer godt til akustisk gitar.</li>
     <li>Vil du styre tempoet selv, dra i glideren eller bruk −/+ (hold inne for å gå fort). Da står den på «Manuelt» og venter på at du spiller før trommene starter. Trykk på knappen for å gå tilbake til «Auto».</li>
   </ul>
-  <p style="font-size:13px;opacity:.6;margin:16px 0 0">Versjon 44</p>
+  <p style="font-size:13px;opacity:.6;margin:16px 0 0">Versjon 45</p>
 </div>
 </section>
 <nav class="bar" aria-label="Meny"><button data-sh="stil" aria-pressed="false" aria-label="Stil"><svg viewBox="0 0 24 24"><path d="M9 18V6l11-2v12"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/></svg><span>Stil</span></button><button data-sh="lyd" aria-pressed="false" aria-label="Lyd"><svg viewBox="0 0 24 24"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path d="M15.5 9a4 4 0 0 1 0 6M18.5 6.5a7.5 7.5 0 0 1 0 11"/></svg><span>Lyd</span></button><button data-sh="inst" aria-pressed="false" aria-label="Innstillinger"><svg viewBox="0 0 24 24"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg><span>Innstillinger</span></button><button data-sh="hjelp" aria-pressed="false" aria-label="Hjelp"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.7.3-1 .9-1 1.6v.6"/><circle cx="12" cy="17.3" r=".6" fill="currentColor"/></svg><span>Hjelp</span></button></nav>
@@ -356,18 +361,15 @@ function play(i,t){
   const P=STY[style],fill=$('fill').checked;
   const cymNow=$('cym').checked&&i===0&&bar%8===0,fillNow=fill&&bar%8===7&&i>=12;
   if(cymNow||fillNow||['K','S','R','H','O','T','M'].some(k=>at(P[k],i))){hits.push(t);if(hits.length>48)hits.shift()}
-  if(cymNow){crash(t,.8);wev(2,t,1)}
-  if(fill&&bar%8===7&&i>=12){const fv=.6+(i-12)*.12;lane(i<14?'F1':'F2',t,fv);wev(1,t,fv);if(i===12){kick(t,.8);wev(0,t,.8)}return}
+  const mK=muted.K,mS=muted.S,mH=muted.H;
+  if(cymNow&&!mH){crash(t,.8);wev(2,t,1)}
+  if(fill&&bar%8===7&&i>=12){const fv=.6+(i-12)*.12;if(!mS){lane(i<14?'F1':'F2',t,fv);wev(1,t,fv)}if(i===12&&!mK){kick(t,.8);wev(0,t,.8)}return}
   let v;
-  if(v=at(P.K,i))wev(0,t,v);
-  if(v=at(P.S,i)||at(P.R,i))wev(1,t,v);
-  if(v=at(P.O,i)||at(P.H,i)||at(P.T,i)||at(P.M,i))wev(2,t,v);
-  if(v=at(P.K,i))kick(t,v);
-  if(v=at(P.S,i))snare(t,v);
-  if(v=at(P.R,i))lane('R',t,v);
-  if(v=at(P.O,i))ohat(t,v);else if(v=at(P.H,i))hat(t,v);
-  if(v=at(P.T,i))lane('T',t,v);
-  if(v=at(P.M,i))lane('M',t,v);
+  if(!mK&&(v=at(P.K,i))){wev(0,t,v);kick(t,v)}
+  if(!mS){if(v=at(P.S,i)||at(P.R,i))wev(1,t,v);if(v=at(P.S,i))snare(t,v);if(v=at(P.R,i))lane('R',t,v)}
+  if(!mH){if(v=at(P.O,i)||at(P.H,i)||at(P.T,i)||at(P.M,i))wev(2,t,v);
+    if(v=at(P.O,i))ohat(t,v);else if(v=at(P.H,i))hat(t,v);
+    if(v=at(P.T,i))lane('T',t,v);if(v=at(P.M,i))lane('M',t,v)}
 }
 function tick(){
   if(!playing) return;
@@ -676,9 +678,8 @@ function grid(){
   const keys=Object.keys(STY),ix=keys.indexOf(style);
   const head='<button class="ga" data-d="-1" aria-label="Forrige stil">‹</button><b class="'+(swipeDir>0?'in-l':swipeDir<0?'in-r':'')+'">'+P.n+'</b><button class="ga" data-d="1" aria-label="Neste stil">›</button>';
   swipeDir=0;
-  const dots='<div class="sd" id="sdots">'+keys.map((k,j)=>'<i class="'+(j===ix?'on':'')+'"></i>').join('')+'</div>';
-  if(!$('mwheels')){g.innerHTML='<div class="gh" id="ghead">'+head+'</div>'+dots+'<div class="wheels" id="mwheels"></div>';renderWheels('mwheels')}
-  else{$('ghead').innerHTML=head;$('sdots').outerHTML=dots;WL.forEach(([k])=>paintWheel(k))}
+  if(!$('mwheels')){g.innerHTML='<div class="gh" id="ghead">'+head+'</div><div class="wheels" id="mwheels"></div>';renderWheels('mwheels')}
+  else{$('ghead').innerHTML=head;WL.forEach(([k])=>paintWheel(k))}
   cells.length=0;for(let i=0;i<16;i++)cells.push([]);
   curCol=-1;
 }
@@ -712,7 +713,13 @@ function paintWheel(k){
     sv.querySelectorAll('.wd').forEach((d,i)=>{const v=at(s,i);if(v)n++;d.classList.toggle('on',!!v);d.setAttribute('r',v?(v>=.8?6.5:5):3.5)});
     sv.querySelector('.wt').textContent=n}
 }
-function renderWheels(id){$(id).innerHTML=WL.map(([k,n])=>'<div class="wh">'+wheelSVG(k)+'<span>'+n+'</span></div>').join('');WL.forEach(([k])=>paintWheel(k))}
+function renderWheels(id){$(id).innerHTML=WL.map(([k,n])=>'<div class="wh" data-w="'+k+'">'+wheelSVG(k)+'<button class="mu" data-m="'+k+'" aria-pressed="false" aria-label="Demp '+n+'"><svg class="on" viewBox="0 0 24 24"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path d="M15.5 9a4 4 0 0 1 0 6M18.5 6.5a7.5 7.5 0 0 1 0 11"/></svg><svg class="off" viewBox="0 0 24 24"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path d="M16 9.5l5 5M21 9.5l-5 5"/></svg><span>'+n+'</span></button></div>').join('');WL.forEach(([k])=>paintWheel(k));paintMute()}
+// Mute per drum (K = kick, S = snare/rim/fills, H = hats/tambourine/shaker/cymbal), remembered
+let muted={K:false,S:false,H:false};
+try{Object.assign(muted,JSON.parse(localStorage.getItem('trommis-mute')||'{}'))}catch(x){}
+function paintMute(){for(const [k] of WL){const b=document.querySelector('.mu[data-m="'+k+'"]');if(!b)continue;b.setAttribute('aria-pressed',String(!!muted[k]));b.closest('.wh').classList.toggle('m',!!muted[k])}}
+$('grid').addEventListener('click',e=>{const b=e.target.closest('.mu');if(!b)return;const k=b.dataset.m;muted[k]=!muted[k];
+  try{localStorage.setItem('trommis-mute',JSON.stringify(muted))}catch(x){}paintMute();haptic()});
 function density(k,dir){
   const s=lane16(k);let n=0;for(const c of s)if(VEL[c])n++;
   const m=Math.max(0,Math.min(16,n+dir));if(m===n)return;
@@ -721,7 +728,7 @@ function density(k,dir){
 }
 let drag=null;
 function wDown(e){
-  const sv=e.target.closest('svg');if(!sv)return;e.preventDefault();sv.setPointerCapture(e.pointerId);
+  const sv=e.target.closest('svg[data-k]');if(!sv)return;e.preventDefault();sv.setPointerCapture(e.pointerId);
   const r=sv.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2;
   drag={k:sv.dataset.k,sv,cx,cy,sc:r.width/100,x0:e.clientX,y0:e.clientY,a:Math.atan2(e.clientY-cy,e.clientX-cx),acc:0,moved:false};
 }
@@ -747,14 +754,14 @@ $('grid').addEventListener('pointerup',e=>{if(!sw)return;const dx=e.clientX-sw.x
   if(Math.abs(dx)>40&&Math.abs(dx)>Math.abs(dy))stepStyle(dx<0?1:-1)});
 $('grid').addEventListener('pointercancel',()=>{sw=null});
 for(const el of [$('grid')]){
-  el.addEventListener('pointerdown',e=>{if(e.target.closest('.wheels svg'))wDown(e)});
+  el.addEventListener('pointerdown',e=>{if(e.target.closest('.wheels svg[data-k]'))wDown(e)});
   el.addEventListener('pointermove',wMove);el.addEventListener('pointerup',endDrag);
   el.addEventListener('pointercancel',()=>{drag=null});
 }
 chips();grid();
 
 // Home-screen apps keep an old copy of the page: look for a newer version and load it
-const APPV=44;
+const APPV=45;
 async function checkUpdate(){
   try{const r=await fetch('./?nocache='+Date.now(),{cache:'no-store'});const t=await r.text();
     const m=t.match(/const APPV=(\d+);/);
