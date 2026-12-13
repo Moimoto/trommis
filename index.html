@@ -259,7 +259,7 @@ html.noscroll::-webkit-scrollbar,html.noscroll body::-webkit-scrollbar{display:n
     <li>«Ekte, myk» bruker kantslag og shaker, og passer godt til akustisk gitar.</li>
     <li>Vil du styre tempoet selv, dra i glideren eller bruk −/+ (hold inne for å gå fort). Da står den på «Manuelt» og venter på at du spiller før trommene starter. Trykk på knappen for å gå tilbake til «Auto».</li>
   </ul>
-  <p style="font-size:13px;opacity:.6;margin:16px 0 0">Versjon 107</p>
+  <p style="font-size:13px;opacity:.6;margin:16px 0 0">Versjon 108</p>
 </div>
 </section>
 <nav class="bar" aria-label="Meny"><button data-sh="stil" aria-pressed="false" aria-label="Stil"><svg viewBox="0 0 24 24"><path d="M9 18V6l11-2v12"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/></svg><span>Stil</span></button><button data-sh="lyd" aria-pressed="false" aria-label="Lyd"><svg viewBox="0 0 24 24"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path d="M15.5 9a4 4 0 0 1 0 6M18.5 6.5a7.5 7.5 0 0 1 0 11"/></svg><span>Lyd</span></button><button data-sh="inst" aria-pressed="false" aria-label="Innstillinger"><svg viewBox="0 0 24 24"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg><span>Innstillinger</span></button><button data-sh="hjelp" aria-pressed="false" aria-label="Hjelp"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.7.3-1 .9-1 1.6v.6"/><circle cx="12" cy="17.3" r=".6" fill="currentColor"/></svg><span>Hjelp</span></button></nav>
@@ -533,12 +533,15 @@ function drawWave(){
   renderRings($('wave'),136);
   if(focusOn){const c=$('bigwave');renderRings(c,c.clientWidth||300);$('fbpm').firstChild.textContent=Math.round(bpm)}
 }
+// Countdown ripple: the three rings swell slightly and settle, inner ring first
+let ripAt=-1e9;function ripple(){ripAt=performance.now()}
 function renderRings(cv,S){
-  if(!cv)return;const dpr=window.devicePixelRatio||1,px=Math.round(S*dpr);
+  if(!cv)return;const rt=(performance.now()-ripAt)/1000;const dpr=window.devicePixelRatio||1,px=Math.round(S*dpr);
   if(cv.width!==px){cv.width=cv.height=px}
   const g=cv.getContext('2d'),k=S/136;g.setTransform(dpr,0,0,dpr,0,0);g.clearRect(0,0,S,S);
-  for(const R of WR){
-    const base=S/2*R.r*2,amp=base*R.a*R.e;
+  for(let i=0;i<WR.length;i++){const R=WR[i];
+    const tt=rt-(WR.length-1-i)*.05,sc=tt>0&&tt<.8?1+.07*Math.exp(-tt*7)*Math.sin(tt*20):1;
+    const base=S/2*R.r*2*sc,amp=base*R.a*R.e;
     g.beginPath();
     for(let n=0;n<=120;n++){const th=n/120*Math.PI*2;
       const r=base*(1+.24*R.e)+amp*(.55*Math.sin(3*th+R.p[0])+.3*Math.sin(5*th+R.p[1])+.15*Math.sin(8*th+R.p[2]));
@@ -981,7 +984,7 @@ function stick(t,v){const o=ctx.createOscillator(),g=ctx.createGain(),f=ctx.crea
   o.type='triangle';o.frequency.setValueAtTime(v>.8?2100:1700,t);f.type='bandpass';f.frequency.value=2000;f.Q.value=2;
   g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.35*v,t+.002);g.gain.exponentialRampToValueAtTime(.001,t+.05);
   o.connect(f);f.connect(g);g.connect(master);o.start(t);o.stop(t+.06)}
-function countIn(t0){const p=60/bpm;cntStart=t0;cntShown=-1;for(let i=0;i<4;i++)stick(t0+i*p,i?.6:.9)}
+function countIn(t0){const p=60/bpm;cntStart=t0;cntShown=-1;for(let i=1;i<4;i++)stick(t0+i*p,.6)} // no click on the first count
 // Tap tempo: 4 taps set the tempo, the number counts down 4-3-2-1 inside the rings and the
 // beat starts on beat 5, even if you keep tapping. Holding the button down on beat 5 brakes:
 // the beat stops. The outer ring pulses on every tap.
@@ -1009,7 +1012,7 @@ setInterval(()=>{
   if(tapStartAt!==null&&tapNum!==null&&now-lat()>=tapStartAt)tapNum=null;
   if(cntStart!==null){const k=Math.floor((now-lat()-cntStart)/(60/bpm));
     if(!playing||k>=4){cntStart=null;tapNum=null}
-    else if(k>=0&&k!==cntShown){cntShown=k;tapNum=4-k;tapPulse()}}
+    else if(k>=0&&k!==cntShown){cntShown=k;tapNum=4-k;ripple()}}
   if(clapMode&&now-lastHit>2.5)tapReset();
 },40);
 $('tap').addEventListener('pointerup',()=>{tapHeld=false});
@@ -1017,7 +1020,7 @@ $('tap').addEventListener('pointercancel',()=>{tapHeld=false});
 $('tap').addEventListener('pointerleave',()=>{tapHeld=false});
 $('tap').onpointerdown=async e=>{
   e.preventDefault();initAudio();try{await ctx.resume()}catch(x){}
-  const t=ctx.currentTime;tapHeld=true;tapDownAt=t;tapPulse();tapFlash();
+  const t=ctx.currentTime;tapHeld=true;tapDownAt=t;ripple();tapFlash();
   // brake: a long press on beat 5 stops the beat that was about to start
   if(tapStartAt!==null&&Math.abs(t-tapStartAt)<.35){
     setTimeout(()=>{if(tapHeld&&tapDownAt===t&&tapStartAt!==null){playing=false;tapReset();ui();haptic()}},350);
@@ -1189,7 +1192,7 @@ for(const el of [$('grid')]){
 chips();grid();
 
 // Home-screen apps keep an old copy of the page: look for a newer version and load it
-const APPV=107;
+const APPV=108;
 async function checkUpdate(){
   try{const r=await fetch('./?nocache='+Date.now(),{cache:'no-store'});const t=await r.text();
     const m=t.match(/const APPV=(\d+);/);
