@@ -162,10 +162,11 @@ main{padding-bottom:calc(96px + env(safe-area-inset-bottom))}
 <style>
 #focus{position:fixed;inset:0;z-index:50;visibility:hidden;pointer-events:none;--s:min(86vw,52vh,520px)}
 #focus.vis{visibility:visible}#focus.on{pointer-events:auto}
-#focus::before{content:'';position:absolute;inset:0;background:radial-gradient(120% 90% at 50% 33%,#170d22 0%,#0b0612 45%,#030205 100%);opacity:0;transition:opacity .45s ease}
+#focus::before{content:'';position:absolute;inset:0;background:radial-gradient(120% 90% at 50% 33%,#170d22 0%,#0b0612 45%,#030205 100%);opacity:0;transition:opacity .2s ease-out}
 #focus.on::before{opacity:1}
 #bigwave{position:absolute;width:var(--s);height:var(--s);left:calc(50% - var(--s)/2);top:calc(33.3% - var(--s)/2);display:block;cursor:pointer;transform-origin:0 0;will-change:transform}
-.fbar{position:absolute;left:0;right:0;bottom:calc(36px + env(safe-area-inset-bottom));display:flex;justify-content:center;align-items:center;gap:72px}
+.fbar{position:absolute;left:50%;transform:translateX(-50%);width:min(340px,84vw);bottom:calc(36px + env(safe-area-inset-bottom));display:flex;justify-content:space-between;align-items:center}
+#fbpm{touch-action:none;cursor:ns-resize;user-select:none;-webkit-user-select:none;padding:8px 4px}
 #fbpm{font-size:56px;font-weight:800;line-height:1;font-variant-numeric:tabular-nums;letter-spacing:-.02em;opacity:0;transform:translateY(12px);transition:opacity .4s ease .15s,transform .4s ease .15s}
 #fbpm small{font-size:15px;font-weight:700;opacity:.7;margin-left:6px;letter-spacing:0}
 #fplay{width:64px;height:64px;min-height:0;padding:0;border-radius:50%;background:var(--warm);color:#1a0c04;display:grid;place-items:center;opacity:0;transform:translateY(12px);transition:opacity .4s ease .22s,transform .4s ease .22s}
@@ -241,7 +242,7 @@ main{padding-bottom:calc(96px + env(safe-area-inset-bottom))}
     <li>«Ekte, myk» bruker kantslag og shaker, og passer godt til akustisk gitar.</li>
     <li>Vil du styre tempoet selv, dra i glideren eller bruk −/+ (hold inne for å gå fort). Da står den på «Manuelt» og venter på at du spiller før trommene starter. Trykk på knappen for å gå tilbake til «Auto».</li>
   </ul>
-  <p style="font-size:13px;opacity:.6;margin:16px 0 0">Versjon 85</p>
+  <p style="font-size:13px;opacity:.6;margin:16px 0 0">Versjon 86</p>
 </div>
 </section>
 <nav class="bar" aria-label="Meny"><button data-sh="stil" aria-pressed="false" aria-label="Stil"><svg viewBox="0 0 24 24"><path d="M9 18V6l11-2v12"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/></svg><span>Stil</span></button><button data-sh="lyd" aria-pressed="false" aria-label="Lyd"><svg viewBox="0 0 24 24"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path d="M15.5 9a4 4 0 0 1 0 6M18.5 6.5a7.5 7.5 0 0 1 0 11"/></svg><span>Lyd</span></button><button data-sh="inst" aria-pressed="false" aria-label="Innstillinger"><svg viewBox="0 0 24 24"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg><span>Innstillinger</span></button><button data-sh="hjelp" aria-pressed="false" aria-label="Hjelp"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.7.3-1 .9-1 1.6v.6"/><circle cx="12" cy="17.3" r=".6" fill="currentColor"/></svg><span>Hjelp</span></button></nav>
@@ -426,19 +427,11 @@ function flip(open){
   sm.style.transition='opacity .15s';sm.style.opacity='0';
   if(big._an)big._an.cancel();
   if(open){
-    // drop down from the small rings with a soft bounce
-    big._an=big.animate([
-      {transform:from},
-      {transform:'translate(0,14px) scale(1.04)',offset:.62},
-      {transform:'translate(0,-5px) scale(.985)',offset:.8},
-      {transform:'translate(0,2px) scale(1.005)',offset:.92},
-      {transform:'none'}],{duration:900,easing:'cubic-bezier(.3,.7,.25,1)'});
+    // glide down from the small rings and settle smoothly
+    big._an=big.animate([{transform:from},{transform:'none'}],{duration:700,easing:'cubic-bezier(.22,1,.36,1)'});
   }else{
-    // a small lift, then float back up into place
-    big._an=big.animate([
-      {transform:'none'},
-      {transform:'translate(0,10px) scale(1.03)',offset:.18},
-      {transform:from}],{duration:620,easing:'cubic-bezier(.5,0,.2,1)',fill:'forwards'});
+    // glide back up into place
+    big._an=big.animate([{transform:'none'},{transform:from}],{duration:520,easing:'cubic-bezier(.65,0,.35,1)',fill:'forwards'});
     big._an.onfinish=()=>{focusOn=false;f.classList.remove('vis');sm.style.opacity='1';big._an.cancel();big._an=null};
   }
 }
@@ -874,6 +867,13 @@ $('play').addEventListener('contextmenu',e=>e.preventDefault());
 $('wave').addEventListener('click',()=>{if(!focusOn)flip(true)});
 $('bigwave').addEventListener('click',()=>{if(focusOn)flip(false)});
 $('fplay').addEventListener('click',()=>$('play').onclick());
+// swipe up/down on the big BPM number: one BPM per 10 px
+let fsw=null;
+$('fbpm').addEventListener('pointerdown',e=>{fsw={y:e.clientY,acc:0};$('fbpm').setPointerCapture(e.pointerId)});
+$('fbpm').addEventListener('pointermove',e=>{if(!fsw)return;fsw.acc+=fsw.y-e.clientY;fsw.y=e.clientY;
+  let d=0;while(fsw.acc>=10){fsw.acc-=10;d++}while(fsw.acc<=-10){fsw.acc+=10;d--}
+  if(d){setBpm(Math.round(bpm)+d);$('fbpm').firstChild.textContent=Math.round(bpm);if(Math.round(bpm)%5===0)haptic()}});
+for(const ev of ['pointerup','pointercancel'])$('fbpm').addEventListener(ev,()=>{fsw=null});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&focusOn)flip(false)});
 $('play').onclick=async()=>{if(longFired){longFired=false;return}
   initAudio();try{await ctx.resume()}catch(e){}if(playing){playing=false;outro=null;outroReq=false;$('play').classList.remove('armed');ui()}else startDrums(ctx.currentTime+.1)};
@@ -1081,7 +1081,7 @@ for(const el of [$('grid')]){
 chips();grid();
 
 // Home-screen apps keep an old copy of the page: look for a newer version and load it
-const APPV=85;
+const APPV=86;
 async function checkUpdate(){
   try{const r=await fetch('./?nocache='+Date.now(),{cache:'no-store'});const t=await r.text();
     const m=t.match(/const APPV=(\d+);/);
