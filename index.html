@@ -222,7 +222,7 @@ main{padding-bottom:calc(96px + env(safe-area-inset-bottom))}
     <li>«Ekte, myk» bruker kantslag og shaker, og passer godt til akustisk gitar.</li>
     <li>Vil du styre tempoet selv, dra i glideren eller bruk −/+ (hold inne for å gå fort). Da står den på «Manuelt» og venter på at du spiller før trommene starter. Trykk på knappen for å gå tilbake til «Auto».</li>
   </ul>
-  <p style="font-size:13px;opacity:.6;margin:16px 0 0">Versjon 80</p>
+  <p style="font-size:13px;opacity:.6;margin:16px 0 0">Versjon 81</p>
 </div>
 </section>
 <nav class="bar" aria-label="Meny"><button data-sh="stil" aria-pressed="false" aria-label="Stil"><svg viewBox="0 0 24 24"><path d="M9 18V6l11-2v12"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/></svg><span>Stil</span></button><button data-sh="lyd" aria-pressed="false" aria-label="Lyd"><svg viewBox="0 0 24 24"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path d="M15.5 9a4 4 0 0 1 0 6M18.5 6.5a7.5 7.5 0 0 1 0 11"/></svg><span>Lyd</span></button><button data-sh="inst" aria-pressed="false" aria-label="Innstillinger"><svg viewBox="0 0 24 24"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg><span>Innstillinger</span></button><button data-sh="hjelp" aria-pressed="false" aria-label="Hjelp"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.7.3-1 .9-1 1.6v.6"/><circle cx="12" cy="17.3" r=".6" fill="currentColor"/></svg><span>Hjelp</span></button></nav>
@@ -473,24 +473,41 @@ function play(i,t){
 }
 // Outros: one closing bar per style (16 steps), then the final hit(s)
 const OUT={
-  rock:{K:'x.......x.......',S:'....x.....x.x...',F1:'........xx......',F2:'............xxxx',end:'CK'},
-  pop:{K:'x.....x.........',S:'....x.......xxxx',H:'x.x.x.x.x.x.....',end:'CK'},
-  funk:{K:'x..x..x.........',S:'.g.gx.g.g.xxx.x.',H:'xgxgxgxgxg......',end:'CKS'},
-  halv:{K:'x.........x.....',S:'........X...x.xx',F2:'............x.x.',end:'CK'},
-  disco:{K:'x...x...x...x...',S:'....x.......xxxx',O:'..x...x...x.....',end:'CK'},
-  ballade:{K:'x.........x.....',S:'....x...........',F1:'..........x.x...',F2:'.............x.x',end:'C'},
-  country:{K:'x.......x.......',S:'....x.......x.x.',T:'....x.......x...',end:'CK'},
-  train:{K:'X...x...X...x...',S:'X.gxX.gxXxxxXxxx',end:'KS'},
-  folk:{K:'x.......x.......',R:'....x.......x...',M:'xgxgxgxgxgxg....',end:'KR'},
-  latin:{V:'..x.x...x..x..x.',N:'xgxgxg.gxgxg....',D:'......X.....X.X.',end:'VD'},
-  salsa:{V:'..x.x...x..x..x.',P:'x.x.xx.xx.xx....',I:'............xxxx',end:'IU'},
-  edm:{K:'X...X...X...X...',A:'........x.x.xxxx',H:'xgxgxgxgxgxg....',end:'CK'},
-  elektronika:{K:'X.......x.......',A:'....X.......x...',H:'xgxxxgxg........',end:'KA'},
-  punk:{K:'x.x.x.x.x.x.x.x.',S:'x.x.x.x.xxxxxxxx',end:'CKS'},
-  indie:{K:'x.x...x...x.....',S:'....x.......xxxx',T:'....x.......x...',end:'CK'},
-  bossa:{K:'x..xx..xx..x....',R:'x..x..x...x.....',end:'KR'},
-  rap:{K:'X.....x...X.....',S:'....X.......X...',H:'x.g.x.g.x.g.....',end:'KO'},
-  def:{K:'x.......x.......',S:'........x.x.xxxx',end:'CK'}
+  // Rock: snare roll that tumbles down the toms, then two kick+snare stabs
+  rock:{S:'xxxx........x.x.',F1:'....xxxx........',F2:'........xxxx....',K:'x...........x.x.',end:['C','K','F2']},
+  // Pop: groove thins to quarter notes, then a dry "button" with no cymbal
+  pop:{K:'x.......x.......',S:'....x.......x...',H:'x...x...x...x...',end:['K','S']},
+  // Disco: four on the floor carries on, open hats lift, snare pick-up; ends on a cymbal + open hat
+  disco:{K:'x...x...x...x...',O:'..x...x...x...x.',S:'....x.......x.xx',end:['C','O']},
+  // Indie rock: everything on driving eighths, getting louder; crash + kick + tambourine
+  indie:{K:'x.x.x.x.x.x.x.x.',S:'..x...x...xxxxxx',T:'x.x.x.x.x.x.x.x.',end:['C','K','T']},
+  // EDM: the beat drops out, a clap riser speeds up, then one big clap + crash
+  edm:{A:'x...x...x.x.xxxx',O:'..x...x.........',end:['A','C']},
+  // Punk: kick and snare hammer together, a 16th snare roll; everything at once
+  punk:{K:'x.x.x.x.x.x.x...',S:'x.x.x.x.xxxxxxxx',end:['C','K','S']},
+  // Funk: syncopated snare hits with ghost notes, ends on a kick + snare + open hat stab
+  funk:{K:'x..x..x.........',S:'.g.gx.g.g.xxx.x.',H:'xgxgxgxgxg......',end:['K','S','O']},
+  // Half-time: slow and heavy, floor tom answers; crash with kick and floor tom
+  halv:{K:'x.........x.....',S:'........X.......',F2:'............x.x.',end:['C','K','F2']},
+  // Ballad: soft tom fill; ends on a cymbal and the floor tom
+  ballade:{K:'x.........x.....',S:'....x...........',F1:'..........x.x...',F2:'.............x.x',end:['C','F2']},
+  // Country: "shave and a haircut … two bits" on the snare, tambourine; tambourine + kick
+  country:{K:'x.......x.......',S:'x..xx.x.x...x.x.',T:'....x.......x...',end:['T','K']},
+  // March: the snare roll builds, ends on bass drum + snare
+  train:{K:'X...x...X...x...',S:'X.gxX.gxXxxxXxxx',end:['K','S']},
+  // Folk: shaker fades out, rim answers; kick + rim
+  folk:{K:'x.......x.......',R:'....x.......x...',M:'xgxgxgxgxgxg....',end:['K','R']},
+  // Son: bongos wind down, the deep bongo closes; claves + deep bongo
+  latin:{V:'..x.x...x..x..x.',N:'xgxgxg.gxgxg....',D:'......X.....X.X.',end:['V','D']},
+  // Salsa: cáscara, then a timbal roll; timbal + tumba (the classic "cierre")
+  salsa:{V:'..x.x...x..x..x.',P:'x.x.xx.xx.xx....',I:'............xxxx',end:['I','U']},
+  // Electronica: the broken beat thins out; kick + clap
+  elektronika:{K:'X.......x.......',A:'....X.......x...',H:'xgxxxgxg........',end:['K','A']},
+  // Bossa nova: the pattern drifts out; soft kick + rim
+  bossa:{K:'x..xx..xx..x....',R:'x..x..x...x.....',end:['K','R']},
+  // Rap: the beat keeps nodding, then a last kick with an open hat
+  rap:{K:'X.....x...X.....',S:'....X.......X...',H:'x.g.x.g.x.g.....',end:['K','O']},
+  def:{K:'x.......x.......',S:'........x.x.xxxx',end:['C','K']}
 };
 let outro=null;
 const hasCym=P=>!P.nocym&&!!(P.H||P.O);
@@ -996,7 +1013,7 @@ for(const el of [$('grid')]){
 chips();grid();
 
 // Home-screen apps keep an old copy of the page: look for a newer version and load it
-const APPV=80;
+const APPV=81;
 async function checkUpdate(){
   try{const r=await fetch('./?nocache='+Date.now(),{cache:'no-store'});const t=await r.text();
     const m=t.match(/const APPV=(\d+);/);
