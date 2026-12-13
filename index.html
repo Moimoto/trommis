@@ -161,7 +161,9 @@ main{padding-bottom:calc(96px + env(safe-area-inset-bottom))}
 </style>
 <style>
 #focus{position:fixed;inset:0;z-index:50;visibility:hidden;pointer-events:none;--s:min(86vw,52vh,520px)}
-#focus.vis{visibility:visible}#focus.on{pointer-events:auto}
+#focus.vis{visibility:visible}
+html.noscroll,html.noscroll body{overflow:hidden;overscroll-behavior:none;scrollbar-width:none}
+html.noscroll::-webkit-scrollbar,html.noscroll body::-webkit-scrollbar{display:none}#focus.on{pointer-events:auto}
 #focus::before{content:'';position:absolute;inset:0;background:radial-gradient(120% 90% at 50% 33%,#170d22 0%,#0b0612 45%,#030205 100%);opacity:0;transition:opacity .15s ease-out}
 #focus.on::before{opacity:1}
 #focus:not(.on)::before{transition:opacity .3s ease .3s}
@@ -249,7 +251,7 @@ main{padding-bottom:calc(96px + env(safe-area-inset-bottom))}
     <li>«Ekte, myk» bruker kantslag og shaker, og passer godt til akustisk gitar.</li>
     <li>Vil du styre tempoet selv, dra i glideren eller bruk −/+ (hold inne for å gå fort). Da står den på «Manuelt» og venter på at du spiller før trommene starter. Trykk på knappen for å gå tilbake til «Auto».</li>
   </ul>
-  <p style="font-size:13px;opacity:.6;margin:16px 0 0">Versjon 90</p>
+  <p style="font-size:13px;opacity:.6;margin:16px 0 0">Versjon 91</p>
 </div>
 </section>
 <nav class="bar" aria-label="Meny"><button data-sh="stil" aria-pressed="false" aria-label="Stil"><svg viewBox="0 0 24 24"><path d="M9 18V6l11-2v12"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/></svg><span>Stil</span></button><button data-sh="lyd" aria-pressed="false" aria-label="Lyd"><svg viewBox="0 0 24 24"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path d="M15.5 9a4 4 0 0 1 0 6M18.5 6.5a7.5 7.5 0 0 1 0 11"/></svg><span>Lyd</span></button><button data-sh="inst" aria-pressed="false" aria-label="Innstillinger"><svg viewBox="0 0 24 24"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg><span>Innstillinger</span></button><button data-sh="hjelp" aria-pressed="false" aria-label="Hjelp"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.7.3-1 .9-1 1.6v.6"/><circle cx="12" cy="17.3" r=".6" fill="currentColor"/></svg><span>Hjelp</span></button></nav>
@@ -425,7 +427,7 @@ let wlast=0,focusOn=false;
 function flip(open){
   const f=$('focus'),big=$('bigwave'),sm=$('wave');
   const a=sm.getBoundingClientRect();
-  if(open){$('fstyle').textContent=STY[style].n;focusOn=true;f.classList.add('vis','on');f.setAttribute('aria-hidden','false');renderRings(big,big.clientWidth||300)}
+  if(open){document.documentElement.classList.add('noscroll');$('fstyle').textContent=STY[style].n;focusOn=true;f.classList.add('vis','on');f.setAttribute('aria-hidden','false');renderRings(big,big.clientWidth||300)}
   else{f.classList.remove('on');f.setAttribute('aria-hidden','true')}
   const b=big.getBoundingClientRect(),sc=a.width/b.width,tx=a.left-b.left,ty=a.top-b.top;
   const from=`translate(${tx}px,${ty}px) scale(${sc})`;
@@ -444,7 +446,7 @@ function flip(open){
   }else{
     // glide back up into place
     big._an=big.animate([{transform:'none'},{transform:from}],{duration:360,easing:'cubic-bezier(.65,0,.35,1)',fill:'forwards'});
-    big._an.onfinish=()=>{sm.style.opacity='1';setTimeout(()=>{if(f.classList.contains('on'))return;focusOn=false;f.classList.remove('vis');if(big._an){big._an.cancel();big._an=null}},320)};
+    big._an.onfinish=()=>{sm.style.opacity='1';setTimeout(()=>{if(f.classList.contains('on'))return;focusOn=false;f.classList.remove('vis');document.documentElement.classList.remove('noscroll');if(big._an){big._an.cancel();big._an=null}},320)};
   }
 }
 
@@ -1100,7 +1102,7 @@ for(const el of [$('grid')]){
 chips();grid();
 
 // Home-screen apps keep an old copy of the page: look for a newer version and load it
-const APPV=90;
+const APPV=91;
 async function checkUpdate(){
   try{const r=await fetch('./?nocache='+Date.now(),{cache:'no-store'});const t=await r.text();
     const m=t.match(/const APPV=(\d+);/);
