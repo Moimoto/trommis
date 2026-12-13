@@ -259,7 +259,7 @@ html.noscroll::-webkit-scrollbar,html.noscroll body::-webkit-scrollbar{display:n
     <li>«Ekte, myk» bruker kantslag og shaker, og passer godt til akustisk gitar.</li>
     <li>Vil du styre tempoet selv, dra i glideren eller bruk −/+ (hold inne for å gå fort). Da står den på «Manuelt» og venter på at du spiller før trommene starter. Trykk på knappen for å gå tilbake til «Auto».</li>
   </ul>
-  <p style="font-size:13px;opacity:.6;margin:16px 0 0">Versjon 110</p>
+  <p style="font-size:13px;opacity:.6;margin:16px 0 0">Versjon 111</p>
 </div>
 </section>
 <nav class="bar" aria-label="Meny"><button data-sh="stil" aria-pressed="false" aria-label="Stil"><svg viewBox="0 0 24 24"><path d="M9 18V6l11-2v12"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/></svg><span>Stil</span></button><button data-sh="lyd" aria-pressed="false" aria-label="Lyd"><svg viewBox="0 0 24 24"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path d="M15.5 9a4 4 0 0 1 0 6M18.5 6.5a7.5 7.5 0 0 1 0 11"/></svg><span>Lyd</span></button><button data-sh="inst" aria-pressed="false" aria-label="Innstillinger"><svg viewBox="0 0 24 24"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg><span>Innstillinger</span></button><button data-sh="hjelp" aria-pressed="false" aria-label="Hjelp"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.7.3-1 .9-1 1.6v.6"/><circle cx="12" cy="17.3" r=".6" fill="currentColor"/></svg><span>Hjelp</span></button></nav>
@@ -534,27 +534,25 @@ function drawWave(){
   if(focusOn){const c=$('bigwave');renderRings(c,c.clientWidth||300);$('fbpm').firstChild.textContent=Math.round(bpm)}
 }
 // Countdown ripple: the three rings swell slightly and settle, inner ring first
+// lighten a ring colour towards warm white as it glows
+function mixC(c,f){const m=c.match(/[\d.]+/g);let r,gg,b;if(c[0]==='#'){r=parseInt(c.slice(1,3),16);gg=parseInt(c.slice(3,5),16);b=parseInt(c.slice(5,7),16)}else{r=+m[0];gg=+m[1];b=+m[2]}
+  const t=Math.min(1,f*.6);return 'rgb('+Math.round(r+(255-r)*t)+','+Math.round(gg+(236-gg)*t)+','+Math.round(b+(214-b)*t)+')'}
 let ripAt=-1e9,ripPh=[0,0,0];const ripFront=t=>t*.62; // wave front radius (share of the canvas) after t seconds
 function ripple(){ripAt=performance.now();ripPh=ripPh.map(()=>Math.random()*6.28)}
 function renderRings(cv,S){
   if(!cv)return;const rt=(performance.now()-ripAt)/1000;const dpr=window.devicePixelRatio||1,px=Math.round(S*dpr);
   if(cv.width!==px){cv.width=cv.height=px}
   const g=cv.getContext('2d'),k=S/136;g.setTransform(dpr,0,0,dpr,0,0);g.clearRect(0,0,S,S);
-  if(rt>0&&rt<1.1){for(let q=0;q<3;q++){const fr=ripFront(rt)-q*.085;if(fr<=.02||fr>.5)continue;
-      const al=.32*Math.exp(-rt*2.2)*(1-q*.3)*Math.min(1,(.5-fr)/.08);
-      g.beginPath();g.arc(S/2,S/2,fr*S,0,Math.PI*2);g.lineWidth=Math.max(1,1.4*k);g.strokeStyle='rgba(255,180,120,'+al.toFixed(3)+')';g.stroke()}}
   for(let i=0;i<WR.length;i++){const R=WR[i];
-    // like a stone dropped in water: a wave front runs out from the middle; each ring is lifted
-    // as the front passes it (out, back, a smaller one after), so the innermost moves first
-    const r0=R.r,x=ripFront(rt)-r0,on=rt>0&&rt<1.4,env=on?Math.exp(-rt*1.6):0;
-    const disp=on?.034*env*Math.exp(-x*x/(2*.045*.045))*Math.cos(2*Math.PI*x/.11):0;
-    const sc=1+disp/r0,wob=on?.12*Math.abs(disp)/r0:0,wp=ripPh[i]+rt*2;
-    const base=S/2*R.r*2*sc,amp=base*R.a*R.e;
+    // countdown: a pulse of light runs out from the middle, so each ring glows up in turn, innermost first
+    const x=ripFront(rt)-R.r,gl=rt>0&&rt<1.4?Math.exp(-x*x/(2*.05*.05))*Math.exp(-rt*.8):0;
+    const base=S/2*R.r*2,amp=base*R.a*R.e;
     g.beginPath();
     for(let n=0;n<=120;n++){const th=n/120*Math.PI*2;
-      const r=base*(1+.24*R.e+wob*(.6*Math.sin(3*th+wp)+.4*Math.sin(2*th-wp*1.3)))+amp*(.55*Math.sin(3*th+R.p[0])+.3*Math.sin(5*th+R.p[1])+.15*Math.sin(8*th+R.p[2]));
+      const r=base*(1+.24*R.e)+amp*(.55*Math.sin(3*th+R.p[0])+.3*Math.sin(5*th+R.p[1])+.15*Math.sin(8*th+R.p[2]));
       const x=S/2+r*Math.cos(th),y=S/2+r*Math.sin(th);n?g.lineTo(x,y):g.moveTo(x,y)}
-    g.closePath();g.lineWidth=R.w*Math.max(1,k*.8);g.strokeStyle=R.c;g.globalAlpha=.55+.45*Math.min(1,R.e*1.5);g.stroke();
+    g.closePath();g.lineWidth=R.w*Math.max(1,k*.8)*(1+.7*gl);g.strokeStyle=gl>.02?mixC(R.c,gl):R.c;g.globalAlpha=Math.min(1,.55+.45*Math.min(1,R.e*1.5)+.45*gl);
+    if(gl>.02){g.shadowColor='rgba(255,170,90,'+(.9*gl).toFixed(3)+')';g.shadowBlur=14*k*gl}g.stroke();g.shadowBlur=0;
   }
   g.globalAlpha=1;
   if(tapNum!==null){g.fillStyle='#fff';g.font='800 '+Math.round(30*k)+'px Archivo,system-ui,sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText(String(tapNum),S/2,S/2+k)}
@@ -1200,7 +1198,7 @@ for(const el of [$('grid')]){
 chips();grid();
 
 // Home-screen apps keep an old copy of the page: look for a newer version and load it
-const APPV=110;
+const APPV=111;
 async function checkUpdate(){
   try{const r=await fetch('./?nocache='+Date.now(),{cache:'no-store'});const t=await r.text();
     const m=t.match(/const APPV=(\d+);/);
