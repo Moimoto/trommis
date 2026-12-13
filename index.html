@@ -200,13 +200,13 @@ main{padding-bottom:calc(96px + env(safe-area-inset-bottom))}
     <li>Slå på mikrofonen og slå an 4 ganger på slagene – knappen teller ned 4, 3, 2, 1, og trommene starter i det tempoet. Slutter du å spille, stopper trommene etter 2 takter med et siste slag, og nedtellingen starter på nytt. Dette kan slås av under Innstillinger.</li>
     <li>Den lille «gitar»-ringen beveger seg med lyden fra mikrofonen og blir oransje mens appen hører at gitaren klinger. Er den hvit i 2 takter, stopper trommene.</li>
     <li>Sveip sideveis på stilnavnet for å bytte stil, eller trykk på ‹ og ›.</li>
-    <li>Lag ditt eget beat med hjulene på forsiden: dra oppover på et hjul for flere slag og nedover for færre, trykk på et punkt for å slå det av eller på, og trykk i midten for å flytte mønsteret ett steg. Beatet lagres som «My own crap» under Stil.</li>
+    <li>Lag ditt eget beat med hjulene på forsiden: dra oppover på et hjul for flere slag og nedover for færre, trykk på et punkt for å slå det av eller på, og trykk i midten for å flytte mønsteret ett steg. Beatet lagres som «My Beat» under Stil.</li>
     <li>Bruk hodetelefoner, så mikrofonen ikke hører trommene og forveksler dem med gitaren.</li>
     <li>Vil du bestemme tempoet selv: trykk «Tap beat» 4 ganger i tempoet du vil ha. Tallet i ringene teller 1–2–3–4, og beatet starter på slag 5 selv om du fortsetter å trykke. Holder du knappen inne på slag 5, bremser du: beatet stopper. Mikrofonen brukes ikke til dette.</li>
     <li>«Ekte, myk» bruker kantslag og shaker, og passer godt til akustisk gitar.</li>
     <li>Vil du styre tempoet selv, dra i glideren eller bruk −/+ (hold inne for å gå fort). Da står den på «Manuelt» og venter på at du spiller før trommene starter. Trykk på knappen for å gå tilbake til «Auto».</li>
   </ul>
-  <p style="font-size:13px;opacity:.6;margin:16px 0 0">Versjon 72</p>
+  <p style="font-size:13px;opacity:.6;margin:16px 0 0">Versjon 73</p>
 </div>
 </section>
 <nav class="bar" aria-label="Meny"><button data-sh="stil" aria-pressed="false" aria-label="Stil"><svg viewBox="0 0 24 24"><path d="M9 18V6l11-2v12"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/></svg><span>Stil</span></button><button data-sh="lyd" aria-pressed="false" aria-label="Lyd"><svg viewBox="0 0 24 24"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path d="M15.5 9a4 4 0 0 1 0 6M18.5 6.5a7.5 7.5 0 0 1 0 11"/></svg><span>Lyd</span></button><button data-sh="inst" aria-pressed="false" aria-label="Innstillinger"><svg viewBox="0 0 24 24"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg><span>Innstillinger</span></button><button data-sh="hjelp" aria-pressed="false" aria-label="Hjelp"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.7.3-1 .9-1 1.6v.6"/><circle cx="12" cy="17.3" r=".6" fill="currentColor"/></svg><span>Hjelp</span></button></nav>
@@ -806,7 +806,7 @@ function grid(){
   cells.length=0;for(let i=0;i<16;i++)cells.push([]);
   curCol=-1;
 }
-try{const e=JSON.parse(localStorage.getItem('trommis-egen')||'null');if(e&&typeof e.K==='string')STY.egen=Object.assign({},e,{n:'My own crap'})}catch(x){}
+try{const e=JSON.parse(localStorage.getItem('trommis-egen')||'null');if(e&&typeof e.K==='string')STY.egen=Object.assign({},e,{n:'My Beat'})}catch(x){}
 function chips(){
   $('styles').innerHTML=Object.entries(STY).map(([k,s])=>'<button data-s="'+k+'" aria-pressed="'+(k===style)+'">'+s.n+'</button>').join('');
 }
@@ -830,7 +830,7 @@ const hv=(k,i)=>(k==='H'||k==='M')&&i%2?'g':'x';
 function lane16(k){return (STY[style][k]||'').padEnd(16,'.').slice(0,16)}
 function ensureEgen(){
   if(style==='egen')return;
-  const P=STY[style],E={n:'My own crap',sw:P.sw||0,nocym:!!P.nocym,half:!!P.half,fill:P.fill,nofill:!!P.nofill,kit:P.kit,pump:!!P.pump,build:!!P.build};for(const k of LANE_ORDER)if(typeof P[k]==='string')E[k]=P[k].padEnd(16,'.');
+  const P=STY[style],E={n:'My Beat',sw:P.sw||0,nocym:!!P.nocym,half:!!P.half,fill:P.fill,nofill:!!P.nofill,kit:P.kit,pump:!!P.pump,build:!!P.build};for(const k of LANE_ORDER)if(typeof P[k]==='string')E[k]=P[k].padEnd(16,'.');
   STY.egen=E;style='egen';chips();
 }
 function setLane(k,str){ensureEgen();STY.egen[k]=str;try{localStorage.setItem('trommis-egen',JSON.stringify(STY.egen))}catch(x){}grid();paintWheel(k);haptic()}
@@ -893,7 +893,7 @@ for(const el of [$('grid')]){
 chips();grid();
 
 // Home-screen apps keep an old copy of the page: look for a newer version and load it
-const APPV=72;
+const APPV=73;
 async function checkUpdate(){
   try{const r=await fetch('./?nocache='+Date.now(),{cache:'no-store'});const t=await r.text();
     const m=t.match(/const APPV=(\d+);/);
