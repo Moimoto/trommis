@@ -77,8 +77,9 @@ h1{font-size:34px;line-height:1.05;margin:0;font-weight:800}
 
 <style>
 .main{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:12px;align-items:center}
-#play{width:76px;height:76px;min-height:0;padding:0;border-radius:50%;background:var(--warm);color:#1a0c04;display:grid;place-items:center;box-shadow:inset 0 1px 0 rgba(255,255,255,.35),0 6px 18px rgba(232,96,28,.35)}
+#play{width:76px;height:76px;min-height:0;padding:0;border-radius:50%;background:var(--warm);color:#1a0c04;display:grid;place-items:center;transition:transform .5s ease-out;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;touch-action:none;box-shadow:inset 0 1px 0 rgba(255,255,255,.35),0 6px 18px rgba(232,96,28,.35)}
 #play svg{width:30px;height:30px;fill:currentColor}
+#play.press{transform:scale(1.07)}#play.armed{transform:scale(1.09);transition-duration:.15s}
 #play .ps{display:none}#play.on .pl{display:none}#play.on .ps{display:block}
 #go{background:transparent;border:2px solid var(--line);color:var(--ink);min-height:64px;padding:0;display:grid;place-items:center}
 #go svg{width:28px;height:28px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
@@ -216,13 +217,14 @@ main{padding-bottom:calc(96px + env(safe-area-inset-bottom))}
     <li>Den lille «gitar»-ringen beveger seg med lyden fra mikrofonen og blir oransje mens appen hører at gitaren klinger. Er den hvit lenge nok, stopper trommene.</li>
     <li>Sveip sideveis på stilnavnet for å bytte stil, eller trykk på ‹ og ›.</li>
     <li>Lag ditt eget beat med hjulene på forsiden: dra oppover på et hjul for flere slag og nedover for færre, trykk på et punkt for å slå det av eller på, og trykk i midten for å flytte mønsteret ett steg. Beatet lagres som «My Beat» under Stil.</li>
+    <li>Hold inne avspillingsknappen mens beatet går, så kommer outroen inn på neste takt og beatet avslutter. Et vanlig trykk stopper med en gang.</li>
     <li>Bruker du forsterker eller høyttaler via USB, kan telefonen bytte til den enhetens inngang. Hører ikke appen gitaren, velg telefonens mikrofon under Innstillinger → Lydinngang. Er gitaren koblet direkte til forsterkeren, velg forsterkerens inngang – da hører appen bare gitaren.</li>
     <li>Bruk hodetelefoner, så mikrofonen ikke hører trommene og forveksler dem med gitaren.</li>
     <li>Vil du bestemme tempoet selv: trykk «Tap beat» 4 ganger i tempoet du vil ha. Tallet i ringene teller 1–2–3–4, og beatet starter på slag 5 selv om du fortsetter å trykke. Holder du knappen inne på slag 5, bremser du: beatet stopper. Mikrofonen brukes ikke til dette.</li>
     <li>«Ekte, myk» bruker kantslag og shaker, og passer godt til akustisk gitar.</li>
     <li>Vil du styre tempoet selv, dra i glideren eller bruk −/+ (hold inne for å gå fort). Da står den på «Manuelt» og venter på at du spiller før trommene starter. Trykk på knappen for å gå tilbake til «Auto».</li>
   </ul>
-  <p style="font-size:13px;opacity:.6;margin:16px 0 0">Versjon 81</p>
+  <p style="font-size:13px;opacity:.6;margin:16px 0 0">Versjon 82</p>
 </div>
 </section>
 <nav class="bar" aria-label="Meny"><button data-sh="stil" aria-pressed="false" aria-label="Stil"><svg viewBox="0 0 24 24"><path d="M9 18V6l11-2v12"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/></svg><span>Stil</span></button><button data-sh="lyd" aria-pressed="false" aria-label="Lyd"><svg viewBox="0 0 24 24"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path d="M15.5 9a4 4 0 0 1 0 6M18.5 6.5a7.5 7.5 0 0 1 0 11"/></svg><span>Lyd</span></button><button data-sh="inst" aria-pressed="false" aria-label="Innstillinger"><svg viewBox="0 0 24 24"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg><span>Innstillinger</span></button><button data-sh="hjelp" aria-pressed="false" aria-label="Hjelp"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.7.3-1 .9-1 1.6v.6"/><circle cx="12" cy="17.3" r=".6" fill="currentColor"/></svg><span>Hjelp</span></button></nav>
@@ -509,7 +511,7 @@ const OUT={
   rap:{K:'X.....x...X.....',S:'....X.......X...',H:'x.g.x.g.x.g.....',end:['K','O']},
   def:{K:'x.......x.......',S:'........x.x.xxxx',end:['C','K']}
 };
-let outro=null;
+let outro=null,outroReq=false;
 const hasCym=P=>!P.nocym&&!!(P.H||P.O);
 // the instruments an outro may use: only the style's own sounds (plus its fill drums)
 function setOf(P){const s=new Set(LANE_ORDER.filter(k=>typeof P[k]==='string'));
@@ -543,8 +545,10 @@ function tick(){
     // Auto stop (mic only): when the guitar has stopped, play the style's outro bar,
     // then a final hit on the next "1" and stop. If the guitar comes back, carry on.
     const barLen=4*60/bpm;
-    if(!outro&&step%(STY[style].half?8:16)===0&&listening&&$('autostop').checked&&nextT-lastGuitar>=(stopBars-1)*barLen+30/bpm)outro={n:0};
-    if(outro&&nextT-lastGuitar<60/bpm)outro=null;
+    const atBar=step%(STY[style].half?8:16)===0;
+    if(!outro&&atBar&&outroReq){outro={n:0,manual:true};outroReq=false;$('play').classList.remove('armed')}
+    if(!outro&&atBar&&listening&&$('autostop').checked&&nextT-lastGuitar>=(stopBars-1)*barLen+30/bpm)outro={n:0};
+    if(outro&&!outro.manual&&nextT-lastGuitar<60/bpm)outro=null;
     if(outro&&outro.n>=16){outroEnd(nextT);outro=null;playing=false;onsets=[];setTimeout(ui,0);break}
     if(outro){playOutro(outro.n,nextT+(outro.n%2&&STY[style].sw?STY[style].sw*sp:0));outro.n++}
     else play(step,nextT+(step%2&&STY[style].sw?STY[style].sw*sp:0));
@@ -808,7 +812,16 @@ function micOff(){
   if(!playing)wakeOff();ui();
 }
 $('go').onclick=()=>{listening?micOff():start()};
-$('play').onclick=async()=>{initAudio();try{await ctx.resume()}catch(e){}if(playing){playing=false;ui()}else startDrums(ctx.currentTime+.1)};
+// short press: play/pause. Long press while playing: the outro comes in on the next bar.
+let lpT=null,longFired=false;
+$('play').addEventListener('pointerdown',e=>{
+  longFired=false;const b=$('play');b.classList.add('press');
+  clearTimeout(lpT);lpT=setTimeout(()=>{if(playing&&!outro){longFired=true;outroReq=true;b.classList.add('armed');haptic()}},500);
+});
+for(const ev of ['pointerup','pointerleave','pointercancel'])$('play').addEventListener(ev,()=>{clearTimeout(lpT);$('play').classList.remove('press')});
+$('play').addEventListener('contextmenu',e=>e.preventDefault());
+$('play').onclick=async()=>{if(longFired){longFired=false;return}
+  initAudio();try{await ctx.resume()}catch(e){}if(playing){playing=false;outro=null;outroReq=false;$('play').classList.remove('armed');ui()}else startDrums(ctx.currentTime+.1)};
 // Tap tempo: 4 taps set the tempo, the number counts 1-2-3-4 inside the rings and the
 // beat starts on beat 5, even if you keep tapping. Holding the button down on beat 5 brakes:
 // the beat stops. The outer ring pulses on every tap.
@@ -1013,7 +1026,7 @@ for(const el of [$('grid')]){
 chips();grid();
 
 // Home-screen apps keep an old copy of the page: look for a newer version and load it
-const APPV=81;
+const APPV=82;
 async function checkUpdate(){
   try{const r=await fetch('./?nocache='+Date.now(),{cache:'no-store'});const t=await r.text();
     const m=t.match(/const APPV=(\d+);/);
