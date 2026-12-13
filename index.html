@@ -202,11 +202,11 @@ main{padding-bottom:calc(96px + env(safe-area-inset-bottom))}
     <li>Sveip sideveis på stilnavnet for å bytte stil, eller trykk på ‹ og ›.</li>
     <li>Lag ditt eget beat med hjulene på forsiden: dra oppover på et hjul for flere slag og nedover for færre, trykk på et punkt for å slå det av eller på, og trykk i midten for å flytte mønsteret ett steg. Beatet lagres som «Eget» under Stil.</li>
     <li>Bruk hodetelefoner, så mikrofonen ikke hører trommene og forveksler dem med gitaren.</li>
-    <li>Vil du bestemme tempoet selv: trykk «Trykk takt» 4 ganger i tempoet du vil ha. Trommene starter på neste slag. Mikrofonen brukes ikke til dette.</li>
+    <li>Vil du bestemme tempoet selv: trykk «Trykk takt» 4 ganger i tempoet du vil ha. Tallet i ringene teller 1–2–3–4, og beatet starter på slag 5 selv om du fortsetter å trykke. Holder du knappen inne på slag 5, bremser du: beatet stopper. Mikrofonen brukes ikke til dette.</li>
     <li>«Ekte, myk» bruker kantslag og shaker, og passer godt til akustisk gitar.</li>
     <li>Vil du styre tempoet selv, dra i glideren eller bruk −/+ (hold inne for å gå fort). Da står den på «Manuelt» og venter på at du spiller før trommene starter. Trykk på knappen for å gå tilbake til «Auto».</li>
   </ul>
-  <p style="font-size:13px;opacity:.6;margin:16px 0 0">Versjon 57</p>
+  <p style="font-size:13px;opacity:.6;margin:16px 0 0">Versjon 58</p>
 </div>
 </section>
 <nav class="bar" aria-label="Meny"><button data-sh="stil" aria-pressed="false" aria-label="Stil"><svg viewBox="0 0 24 24"><path d="M9 18V6l11-2v12"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/></svg><span>Stil</span></button><button data-sh="lyd" aria-pressed="false" aria-label="Lyd"><svg viewBox="0 0 24 24"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path d="M15.5 9a4 4 0 0 1 0 6M18.5 6.5a7.5 7.5 0 0 1 0 11"/></svg><span>Lyd</span></button><button data-sh="inst" aria-pressed="false" aria-label="Innstillinger"><svg viewBox="0 0 24 24"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg><span>Innstillinger</span></button><button data-sh="hjelp" aria-pressed="false" aria-label="Hjelp"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.7.3-1 .9-1 1.6v.6"/><circle cx="12" cy="17.3" r=".6" fill="currentColor"/></svg><span>Hjelp</span></button></nav>
@@ -362,6 +362,7 @@ function drawWave(){
     g.closePath();g.lineWidth=R.w;g.strokeStyle=R.c;g.globalAlpha=.55+.45*Math.min(1,R.e*1.5);g.stroke();
   }
   g.globalAlpha=1;
+  if(tapNum!==null){g.fillStyle='#fff';g.font='800 30px Archivo,system-ui,sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText(String(tapNum),S/2,S/2+1)}
 }
 function play(i,t){
   t+=Math.random()*.006;
@@ -574,7 +575,7 @@ async function start(){
   onsets=[];hist=[];nfl=1e-6;heard=0;haveTempo=false;cin=[];leak=[];leakD=null;listening=true;ui();wakeOn();
 }
 function stop(){
-  playing=false;listening=false;wakeOff();clapMode=false;claps=[];clapUI();
+  playing=false;listening=false;wakeOff();tapReset();
   if(proc){proc.onaudioprocess=null;try{proc.disconnect()}catch(e){}proc=null}
   if(stream)stream.getTracks().forEach(t=>t.stop());stream=null;level=0;
   ui();
@@ -592,39 +593,49 @@ function ui(){
 
 // The mic button only turns listening on and off; the play button controls the drums
 function micOff(){
-  listening=false;clapMode=false;claps=[];clapUI();
+  listening=false;tapReset();
   if(proc){proc.onaudioprocess=null;try{proc.disconnect()}catch(e){}proc=null}
   if(stream)stream.getTracks().forEach(t=>t.stop());stream=null;level=0;
   if(!playing)wakeOff();ui();
 }
 $('go').onclick=()=>{listening?micOff():start()};
 $('play').onclick=async()=>{initAudio();try{await ctx.resume()}catch(e){}if(playing){playing=false;ui()}else startDrums(ctx.currentTime+.1)};
-// One button for tempo: tap it, then keep tapping, clapping or strumming.
-// Screen taps and mic hits both count; 4 hits set the tempo and start on the next beat.
-let clapMode=false,claps=[],lastHit=-1;
-function clapUI(){const b=$('tap');b.textContent=clapMode?(claps.length?claps.length+' av 4':'Trykk …'):'Trykk takt';b.style.background=clapMode?'var(--warm)':'';b.style.color=clapMode?'#1a0c04':''}
-function finishClaps(){
-  const n=claps.length;
-  if(n>=2){
-    const d=[];for(let i=1;i<n;i++)d.push(claps[i]-claps[i-1]);d.sort((x,y)=>x-y);
-    let b=60/d[Math.floor(d.length/2)];while(b<50)b*=2;while(b>220)b/=2;
-    setBpm(b,true);startDrums(claps[n-1]);
-  }
-  clapMode=false;claps=[];clapUI();ui();
-}
+// Tap tempo: 4 taps set the tempo, the number counts 1-2-3-4 inside the rings and the
+// beat starts on beat 5, even if you keep tapping. Holding the button down on beat 5 brakes:
+// the beat stops. The outer ring pulses on every tap.
+let clapMode=false,claps=[],lastHit=-1,tapNum=null,tapStartAt=null,tapHeld=false,tapDownAt=0;
+function clapUI(){const b=$('tap');const on=clapMode&&tapStartAt===null;b.textContent='Trykk takt';b.style.background=on?'var(--warm)':'';b.style.color=on?'#1a0c04':''}
+function tapPulse(){const R=WR[0];R.e=1;R.p=R.p.map(x=>x+1+Math.random()*2)}
+function tapReset(){clapMode=false;claps=[];tapNum=null;tapStartAt=null;clapUI();micUI()}
 function clapHit(t){
-  if(t-lastHit<.12)return; // same hit heard by both screen and mic
-  lastHit=t;
-  if(claps.length&&t-claps[claps.length-1]>2.5)claps=[];
-  claps.push(t);gFlash=performance.now();clapUI();
-  if(claps.length>=4)finishClaps();
-  else say('Fortsett å trykke – '+claps.length+' av 4');
+  // a pause of 2.5 s ends the streak; a new streak counts from 1 again
+  if(claps.length&&t-lastHit>2.5)tapReset();
+  const prev=lastHit;lastHit=t;
+  if(tapStartAt!==null)return; // the beat is set: extra taps in this streak are ignored
+  if(!clapMode){clapMode=true;claps=[];cin=[]}
+  claps.push(t);tapNum=claps.length;clapUI();micUI();
+  if(claps.length===4){
+    const d=[claps[1]-claps[0],claps[2]-claps[1],claps[3]-claps[2]].sort((x,y)=>x-y);
+    let b=60/d[1];while(b<50)b*=2;while(b>220)b/=2;
+    setBpm(b,true);tapStartAt=t+60/bpm;startDrums(t);clapUI();
+  }
 }
-setInterval(()=>{if(clapMode&&claps.length&&ctx&&ctx.currentTime-claps[claps.length-1]>3)finishClaps()},250);
+// clear the number when the beat starts, and end the streak after a pause
+setInterval(()=>{
+  if(!ctx)return;const now=ctx.currentTime;
+  if(tapStartAt!==null&&tapNum!==null&&now-lat()>=tapStartAt)tapNum=null;
+  if(clapMode&&now-lastHit>2.5)tapReset();
+},40);
+$('tap').addEventListener('pointerup',()=>{tapHeld=false});
+$('tap').addEventListener('pointercancel',()=>{tapHeld=false});
+$('tap').addEventListener('pointerleave',()=>{tapHeld=false});
 $('tap').onpointerdown=async e=>{
   e.preventDefault();initAudio();try{await ctx.resume()}catch(x){}
-  const t=ctx.currentTime;
-  if(!clapMode){clapMode=true;claps=[];playing=false;cin=[];micUI()}
+  const t=ctx.currentTime;tapHeld=true;tapDownAt=t;tapPulse();
+  // brake: a long press on beat 5 stops the beat that was about to start
+  if(tapStartAt!==null&&Math.abs(t-tapStartAt)<.35){
+    setTimeout(()=>{if(tapHeld&&tapDownAt===t&&tapStartAt!==null){playing=false;tapReset();ui();haptic()}},350);
+  }
   clapHit(t);
 };
 // Bottom bar: each icon opens its panel; tap again, ✕ or outside to close
@@ -784,7 +795,7 @@ for(const el of [$('grid')]){
 chips();grid();
 
 // Home-screen apps keep an old copy of the page: look for a newer version and load it
-const APPV=57;
+const APPV=58;
 async function checkUpdate(){
   try{const r=await fetch('./?nocache='+Date.now(),{cache:'no-store'});const t=await r.text();
     const m=t.match(/const APPV=(\d+);/);
