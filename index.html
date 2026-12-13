@@ -154,7 +154,8 @@ h2{margin:0}
 .sh-x{width:48px;height:48px;padding:0;background:transparent;font-size:26px;line-height:1}
 .scrim{position:fixed;inset:0;z-index:15;background:rgba(0,0,0,.45)}
 .scrim[hidden]{display:none}
-.tips ul{margin:0;padding-left:20px;font-size:15px;display:grid;gap:8px}
+.tips h3{font-size:13px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--acc);margin:22px 0 8px}.tips h3:first-child{margin-top:4px}
+.tips ul{margin:0;padding-left:18px;font-size:15px;line-height:1.4;display:grid;gap:7px}.tips b{font-weight:700}
 .bar{position:fixed;left:0;right:0;bottom:0;z-index:30;display:grid;grid-template-columns:repeat(4,1fr);background:rgba(10,6,14,.92);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border-top:1px solid rgba(255,255,255,.1);padding:4px 8px env(safe-area-inset-bottom)}
 .bar button{background:transparent;border-radius:12px;min-height:56px;display:grid;place-items:center;gap:2px;padding:4px 0;font-size:11px;font-weight:600;color:rgba(255,255,255,.65)}
 .bar svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
@@ -246,21 +247,48 @@ html.noscroll::-webkit-scrollbar,html.noscroll body::-webkit-scrollbar{display:n
 </style>
 <section class="sheet" id="sh-hjelp" hidden aria-label="Hjelp"><div class="sh-h"><h2>Hjelp</h2><button class="sh-x" aria-label="Lukk">✕</button></div>
 <div class="tips">
+  <h3>Start trommene</h3>
   <ul>
-    <li>Beaten fortsetter når skjermen slås av. På iPhone kan iOS likevel stoppe den – da kan du heller la «Hold skjermen på» stå på.</li>
-    <li>Slå på mikrofonen og slå an 4 ganger på slagene – knappen teller ned 4, 3, 2, 1, og trommene starter i det tempoet. Slutter du å spille, avslutter trommene med en outro som passer stilen, etter det antallet takter du har valgt under Innstillinger. Begynner du å spille igjen under outroen, fortsetter beatet. Til slutt kommer et siste slag, og nedtellingen starter på nytt. Dette kan slås av under Innstillinger.</li>
-    <li>De seks små «gitar»-strekene er gitarens strenger (E A D G B E fra venstre). Høyden følger tonene appen hører rundt hver streng, mellomrommene øker med volumet, og de blir oransje mens gitaren klinger. Er den hvit lenge nok, stopper trommene.</li>
-    <li>Sveip sideveis på stilnavnet for å bytte stil, eller trykk på ‹ og ›.</li>
-    <li>Lag ditt eget beat med hjulene på forsiden: dra oppover på et hjul for flere slag og nedover for færre, trykk på et punkt for å slå det av eller på, og trykk i midten for å flytte mønsteret ett steg. Beatet lagres som «My Beat» under Stil.</li>
-    <li>Trykk på ringene øverst for en stor, enkel visning med bare ringene, tempoet og play-knappen. Dra opp eller ned hvor som helst for å endre tempo, sveip sideveis for å bytte beat, og trykk på ringene for å gå tilbake.</li>
-    <li>Hold inne avspillingsknappen mens beatet går, så kommer outroen inn på neste takt og beatet avslutter. Et vanlig trykk stopper med en gang.</li>
-    <li>Bruker du forsterker eller høyttaler via USB, kan telefonen bytte til den enhetens inngang. Hører ikke appen gitaren, velg telefonens mikrofon under Innstillinger → Lydinngang. Er gitaren koblet direkte til forsterkeren, velg forsterkerens inngang – da hører appen bare gitaren.</li>
-    <li>Bruk hodetelefoner, så mikrofonen ikke hører trommene og forveksler dem med gitaren.</li>
-    <li>Vil du bestemme tempoet selv: trykk «Tap beat» 4 ganger i tempoet du vil ha. Tallet i ringene teller 1–2–3–4, og beatet starter på slag 5 selv om du fortsetter å trykke. Holder du knappen inne på slag 5, bremser du: beatet stopper. Mikrofonen brukes ikke til dette.</li>
-    <li>«Ekte, myk» bruker kantslag og shaker, og passer godt til akustisk gitar.</li>
-    <li>Vil du styre tempoet selv, dra i glideren eller bruk −/+ (hold inne for å gå fort). Da står den på «Manuelt» og venter på at du spiller før trommene starter. Trykk på knappen for å gå tilbake til «Auto».</li>
+    <li><b>Play:</b> Trommene starter i tempoet som står. Med innteller på teller ringene ned 4-3-2-1 først.</li>
+    <li><b>Tap beat:</b> Trykk 4 ganger i tempoet du vil ha. Trommene starter på neste slag. Hold inne på det slaget for å avbryte.</li>
+    <li><b>Mikrofonen:</b> Slå an 4 ganger på gitaren. Appen finner tempoet og starter trommene.</li>
   </ul>
-  <p style="font-size:13px;opacity:.6;margin:16px 0 0">v. 0.129</p>
+  <h3>Stopp trommene</h3>
+  <ul>
+    <li><b>Trykk play:</b> Stopper med en gang.</li>
+    <li><b>Hold inne play:</b> Trommene avslutter med en outro på neste takt.</li>
+    <li><b>Slutt å spille:</b> Med autostopp på lytter appen etter gitaren og avslutter når du slutter. Hvor mange takter den venter, velger du under Innstillinger.</li>
+  </ul>
+  <h3>Tempo</h3>
+  <ul>
+    <li>Dra i glideren eller bruk knappene −5, −1, +1 og +5.</li>
+    <li>Står knappen på «Auto», følger tempoet gitaren. Endrer du tempoet selv, bytter den til «Manuelt». Trykk på den for å gå tilbake.</li>
+  </ul>
+  <h3>Beat og stil</h3>
+  <ul>
+    <li>Bytt stil med ‹ og › eller ved å sveipe sideveis på stilnavnet.</li>
+    <li>Hjulene viser hvert instrument. Dra opp for flere slag og ned for færre. Trykk på et punkt for å slå det av eller på, og trykk i midten for å flytte mønsteret.</li>
+    <li>Endringene dine lagres som stilen «My Beat».</li>
+    <li>Knappen under hvert hjul demper eller slår på instrumentet.</li>
+  </ul>
+  <h3>Fokusvisning</h3>
+  <ul>
+    <li>Trykk på ringene øverst for en stor, enkel visning.</li>
+    <li>Dra opp eller ned for tempo, sveip sideveis for å bytte stil, og trykk på ringene for å gå tilbake.</li>
+  </ul>
+  <h3>Gitar og mikrofon</h3>
+  <ul>
+    <li>De seks strekene er gitarstrengene E A D G B E. De beveger seg når appen hører deg spille.</li>
+    <li>Bruk hodetelefoner, så mikrofonen ikke forveksler trommene med gitaren. Bruker du høyttaler, slå på det valget under Innstillinger.</li>
+    <li>Hører ikke appen gitaren gjennom en USB-forsterker, velg riktig lydinngang under Innstillinger.</li>
+  </ul>
+  <h3>Lyd og skjerm</h3>
+  <ul>
+    <li>Velg trommesett under Lyd. «Ekte, myk» passer godt til akustisk gitar.</li>
+    <li>Breaks og cymbal etter breaket slår du av og på under Break.</li>
+    <li>Beaten prøver å spille videre med skjermen av, men iPhone kan stoppe den. Er du usikker, la «Hold skjermen på» stå på.</li>
+  </ul>
+  <p style="font-size:13px;opacity:.6;margin:16px 0 0">v. 0.130</p>
 </div>
 </section>
 <nav class="bar" aria-label="Meny"><button data-sh="stil" aria-pressed="false" aria-label="Break"><svg viewBox="0 0 24 24"><path d="M4.5 20.5L17 6M19.5 20.5L7 6"/><circle cx="18" cy="5" r="1.6"/><circle cx="6" cy="5" r="1.6"/></svg><span>Break</span></button><button data-sh="lyd" aria-pressed="false" aria-label="Lyd"><svg viewBox="0 0 24 24"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path d="M15.5 9a4 4 0 0 1 0 6M18.5 6.5a7.5 7.5 0 0 1 0 11"/></svg><span>Lyd</span></button><button data-sh="inst" aria-pressed="false" aria-label="Innstillinger"><svg viewBox="0 0 24 24"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg><span>Innstillinger</span></button><button data-sh="hjelp" aria-pressed="false" aria-label="Hjelp"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.7.3-1 .9-1 1.6v.6"/><circle cx="12" cy="17.3" r=".6" fill="currentColor"/></svg><span>Hjelp</span></button></nav>
@@ -1214,7 +1242,7 @@ for(const el of [$('grid')]){
 chips();grid();
 
 // Home-screen apps keep an old copy of the page: look for a newer version and load it
-const APPV=129;
+const APPV=130;
 async function checkUpdate(){
   try{const ac=new AbortController();setTimeout(()=>ac.abort(),6000);const r=await fetch('./?nocache='+Date.now(),{cache:'no-store',signal:ac.signal});const t=await r.text();
     const m=t.match(/const APPV=(\d+);/);
