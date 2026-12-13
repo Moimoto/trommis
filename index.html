@@ -259,7 +259,7 @@ html.noscroll::-webkit-scrollbar,html.noscroll body::-webkit-scrollbar{display:n
     <li>«Ekte, myk» bruker kantslag og shaker, og passer godt til akustisk gitar.</li>
     <li>Vil du styre tempoet selv, dra i glideren eller bruk −/+ (hold inne for å gå fort). Da står den på «Manuelt» og venter på at du spiller før trommene starter. Trykk på knappen for å gå tilbake til «Auto».</li>
   </ul>
-  <p style="font-size:13px;opacity:.6;margin:16px 0 0">Versjon 121</p>
+  <p style="font-size:13px;opacity:.6;margin:16px 0 0">Versjon 122</p>
 </div>
 </section>
 <nav class="bar" aria-label="Meny"><button data-sh="stil" aria-pressed="false" aria-label="Stil"><svg viewBox="0 0 24 24"><path d="M9 18V6l11-2v12"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/></svg><span>Stil</span></button><button data-sh="lyd" aria-pressed="false" aria-label="Lyd"><svg viewBox="0 0 24 24"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path d="M15.5 9a4 4 0 0 1 0 6M18.5 6.5a7.5 7.5 0 0 1 0 11"/></svg><span>Lyd</span></button><button data-sh="inst" aria-pressed="false" aria-label="Innstillinger"><svg viewBox="0 0 24 24"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg><span>Innstillinger</span></button><button data-sh="hjelp" aria-pressed="false" aria-label="Hjelp"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.7.3-1 .9-1 1.6v.6"/><circle cx="12" cy="17.3" r=".6" fill="currentColor"/></svg><span>Hjelp</span></button></nav>
@@ -296,6 +296,14 @@ let onsets=[],fh=[],lastOn=0,peak=0,level=0,haveTempo=false,pend=0,pendN=0,taps=
 let gFlash=0,bFlash=0,curCol=-1;
 
 let bus=null,kit='ekte';
+// iOS can leave the audio "interrupted" (after a call, another app, or a reload) and then resume()
+// never answers: wait at most 0.4 s so the buttons always work, and nudge it again shortly after
+async function resumeAudio(){if(!ctx)return;
+  try{await Promise.race([ctx.resume(),new Promise(r=>setTimeout(r,400))])}catch(e){}
+  if(ctx.state!=='running')setTimeout(()=>{try{ctx.resume()}catch(e){}},300)}
+// show unexpected errors on screen, so a stuck button tells us why
+window.addEventListener('error',e=>{try{say('Feil: '+(e.message||e))}catch(x){}});
+window.addEventListener('unhandledrejection',e=>{try{say('Feil: '+((e.reason&&e.reason.message)||e.reason))}catch(x){}});
 function initAudio(){
   if(ctx) return;
   ctx=new (window.AudioContext||window.webkitAudioContext)();
@@ -873,7 +881,7 @@ function process(e){
 }
 
 async function start(){
-  initAudio();try{await ctx.resume()}catch(e){}
+  initAudio();await resumeAudio();
   const spk=$('spk').checked;
   try{
     const a={echoCancellation:spk,noiseSuppression:false,autoGainControl:false};
@@ -985,7 +993,7 @@ $('fplay').addEventListener('click',()=>$('play').onclick());
 // swipe up/down on the big BPM number: one BPM per 10 px
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&focusOn)flip(false)});
 $('play').onclick=async()=>{if(longFired){longFired=false;return}
-  initAudio();try{await ctx.resume()}catch(e){}if(playing){playing=false;outro=null;outroReq=false;cntStart=null;tapNum=null;$('play').classList.remove('armed');autoMicOff();ui()}
+  initAudio();await resumeAudio();if(playing){playing=false;outro=null;outroReq=false;cntStart=null;tapNum=null;$('play').classList.remove('armed');autoMicOff();ui()}
   else if($('countin').checked){const t0=ctx.currentTime+.6,p=60/bpm;countIn(t0);startDrums(t0+4*p)}
   else startDrums(ctx.currentTime+.1)};
 // Count-in: 4-3-2-1 shown in the middle of the beat rings, without sound
@@ -1031,7 +1039,7 @@ $('tap').addEventListener('pointerup',()=>{tapHeld=false});
 $('tap').addEventListener('pointercancel',()=>{tapHeld=false});
 $('tap').addEventListener('pointerleave',()=>{tapHeld=false});
 $('tap').onpointerdown=async e=>{
-  e.preventDefault();initAudio();try{await ctx.resume()}catch(x){}
+  e.preventDefault();initAudio();await resumeAudio();
   const t=ctx.currentTime;tapHeld=true;tapDownAt=t;ripple();tapFlash();
   // brake: a long press on beat 5 stops the beat that was about to start
   if(tapStartAt!==null&&Math.abs(t-tapStartAt)<.35){
@@ -1081,8 +1089,8 @@ async function wakeOn(){
 function wakeOff(){if(wl){wl.release().catch(()=>{});wl=null}}
 $('wake').onchange=e=>{e.target.checked&&(playing||listening)?wakeOn():wakeOff()};
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&(playing||listening))wakeOn()});
-$('ana').onchange=async()=>{initAudio();try{await ctx.resume()}catch(x){}if(!playing){const t=ctx.currentTime+.05;kick(t,.9);kick(t+.5,.9)}};
-for(const id of ['fill','cym','autostop','countin']){const el=$(id);
+$('ana').onchange=async()=>{initAudio();await resumeAudio();if(!playing){const t=ctx.currentTime+.05;kick(t,.9);kick(t+.5,.9)}};
+for(const id of ['fill','cym','autostop','countin','spk']){const el=$(id);
   try{const v=localStorage.getItem('trommis-'+id);if(v!==null)el.checked=v==='1'}catch(e){}
   el.addEventListener('change',()=>{try{localStorage.setItem('trommis-'+id,el.checked?'1':'0')}catch(e){}})}
 // No accidental zoom: block pinch gestures (double-tap zoom is off via touch-action)
@@ -1122,7 +1130,7 @@ function chips(){
   $('styles').innerHTML=Object.entries(STY).map(([k,s])=>'<button data-s="'+k+'" aria-pressed="'+(k===style)+'">'+s.n+'</button>').join('');
 }
 function kits(){$('kits').innerHTML=['ekte','myk','kost','cajon','elektro'].map(k=>[k,KITS[k]]).map(([k,s])=>'<button data-k="'+k+'" aria-pressed="'+(k===kit)+'">'+s.n+'</button>').join('')}
-$('kits').onclick=async e=>{const b=e.target.closest('button');if(!b)return;kit=b.dataset.k;kits();kitInfo();grid();initAudio();try{await ctx.resume()}catch(x){}if(!playing){const t=ctx.currentTime+.05;kick(t,.9);hat(t+.25,.8);snare(t+.5,.9);hat(t+.75,.8)}};
+$('kits').onclick=async e=>{const b=e.target.closest('button');if(!b)return;kit=b.dataset.k;kits();kitInfo();grid();initAudio();await resumeAudio();if(!playing){const t=ctx.currentTime+.05;kick(t,.9);hat(t+.25,.8);snare(t+.5,.9);hat(t+.75,.8)}};
 kits();kitInfo();
 $('styles').onclick=e=>{const b=e.target.closest('button');if(!b)return;style=b.dataset.s;chips();grid()};
 // Beat editor: one wheel per drum (16 steps round the ring).
@@ -1204,7 +1212,7 @@ for(const el of [$('grid')]){
 chips();grid();
 
 // Home-screen apps keep an old copy of the page: look for a newer version and load it
-const APPV=121;
+const APPV=122;
 async function checkUpdate(){
   try{const ac=new AbortController();setTimeout(()=>ac.abort(),6000);const r=await fetch('./?nocache='+Date.now(),{cache:'no-store',signal:ac.signal});const t=await r.text();
     const m=t.match(/const APPV=(\d+);/);
