@@ -127,6 +127,8 @@ h1{font-size:34px;line-height:1.05;margin:0;font-weight:800}
 input[type=range]{width:100%;accent-color:var(--acc);height:32px}
 .chk{display:flex!important;grid-auto-flow:column;align-items:center;gap:10px!important;min-height:44px}
 .chk{cursor:pointer;user-select:none}
+select{font:inherit;font-size:16px;color:var(--ink);background:rgba(255,255,255,.08);border:1.5px solid rgba(255,255,255,.2);border-radius:10px;min-height:44px;padding:0 12px;width:100%}
+select option{color:#000}
 input.fill{-webkit-appearance:none;appearance:none;height:32px;background:transparent}
 input.fill::-webkit-slider-runnable-track{height:6px;border-radius:3px;background:linear-gradient(to right,var(--acc) 0 var(--p,12.5%),rgba(255,255,255,.2) var(--p,12.5%))}
 input.fill::-moz-range-track{height:6px;border-radius:3px;background:linear-gradient(to right,var(--acc) 0 var(--p,12.5%),rgba(255,255,255,.2) var(--p,12.5%))}
@@ -179,6 +181,9 @@ main{padding-bottom:calc(96px + env(safe-area-inset-bottom))}
   <label class="chk"><input type="checkbox" id="autostop" checked> Stopp trommene når jeg slutter å spille</label>
   <label>Takter før trommene stopper <input type="range" id="stopbars" class="fill" min="0" max="8" step="1" value="1">
     <span class="sc" id="stopsc" aria-hidden="true"><i>0</i><i>1</i><i>2</i><i>3</i><i>4</i><i>5</i><i>6</i><i>7</i><i>8</i></span></label>
+  <label>Lydinngang (mikrofon)
+    <select id="micsel"><option value="">Automatisk</option></select>
+    <span id="michint" style="font-size:13px;opacity:.7"></span></label>
   <label class="chk"><input type="checkbox" id="spk"> Jeg bruker høyttaler, ikke hodetelefoner</label>
 </div>
 
@@ -211,12 +216,13 @@ main{padding-bottom:calc(96px + env(safe-area-inset-bottom))}
     <li>Den lille «gitar»-ringen beveger seg med lyden fra mikrofonen og blir oransje mens appen hører at gitaren klinger. Er den hvit lenge nok, stopper trommene.</li>
     <li>Sveip sideveis på stilnavnet for å bytte stil, eller trykk på ‹ og ›.</li>
     <li>Lag ditt eget beat med hjulene på forsiden: dra oppover på et hjul for flere slag og nedover for færre, trykk på et punkt for å slå det av eller på, og trykk i midten for å flytte mønsteret ett steg. Beatet lagres som «My Beat» under Stil.</li>
+    <li>Bruker du forsterker eller høyttaler via USB, kan telefonen bytte til den enhetens inngang. Hører ikke appen gitaren, velg telefonens mikrofon under Innstillinger → Lydinngang. Er gitaren koblet direkte til forsterkeren, velg forsterkerens inngang – da hører appen bare gitaren.</li>
     <li>Bruk hodetelefoner, så mikrofonen ikke hører trommene og forveksler dem med gitaren.</li>
     <li>Vil du bestemme tempoet selv: trykk «Tap beat» 4 ganger i tempoet du vil ha. Tallet i ringene teller 1–2–3–4, og beatet starter på slag 5 selv om du fortsetter å trykke. Holder du knappen inne på slag 5, bremser du: beatet stopper. Mikrofonen brukes ikke til dette.</li>
     <li>«Ekte, myk» bruker kantslag og shaker, og passer godt til akustisk gitar.</li>
     <li>Vil du styre tempoet selv, dra i glideren eller bruk −/+ (hold inne for å gå fort). Da står den på «Manuelt» og venter på at du spiller før trommene starter. Trykk på knappen for å gå tilbake til «Auto».</li>
   </ul>
-  <p style="font-size:13px;opacity:.6;margin:16px 0 0">Versjon 77</p>
+  <p style="font-size:13px;opacity:.6;margin:16px 0 0">Versjon 78</p>
 </div>
 </section>
 <nav class="bar" aria-label="Meny"><button data-sh="stil" aria-pressed="false" aria-label="Stil"><svg viewBox="0 0 24 24"><path d="M9 18V6l11-2v12"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/></svg><span>Stil</span></button><button data-sh="lyd" aria-pressed="false" aria-label="Lyd"><svg viewBox="0 0 24 24"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path d="M15.5 9a4 4 0 0 1 0 6M18.5 6.5a7.5 7.5 0 0 1 0 11"/></svg><span>Lyd</span></button><button data-sh="inst" aria-pressed="false" aria-label="Innstillinger"><svg viewBox="0 0 24 24"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg><span>Innstillinger</span></button><button data-sh="hjelp" aria-pressed="false" aria-label="Hjelp"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.7.3-1 .9-1 1.6v.6"/><circle cx="12" cy="17.3" r=".6" fill="currentColor"/></svg><span>Hjelp</span></button></nav>
@@ -663,7 +669,12 @@ async function start(){
   initAudio();try{await ctx.resume()}catch(e){}
   const spk=$('spk').checked;
   try{
-    stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:spk,noiseSuppression:false,autoGainControl:false}});
+    const a={echoCancellation:spk,noiseSuppression:false,autoGainControl:false};
+    if(micId)a.deviceId={exact:micId};
+    try{stream=await navigator.mediaDevices.getUserMedia({audio:a})}
+    catch(e2){if(!micId)throw e2;delete a.deviceId;stream=await navigator.mediaDevices.getUserMedia({audio:a})}
+    const tr=stream.getAudioTracks()[0];$('michint').textContent=tr&&tr.label?'Lytter via: '+tr.label:'';
+    listInputs();
   }catch(e){
     say('Mikrofonen er blokkert i denne visningen. Åpne Trommis-filen i en vanlig nettleser for å bruke mikrofonen, eller bruk «Tap beat» og avspillingsknappen her.');
     return;
@@ -698,6 +709,31 @@ function ui(){
 }
 
 // The mic button only turns listening on and off; the play button controls the drums
+// Which microphone/input to use. With a USB amp or speaker connected, the phone may switch
+// to that device's input (often silent); pick the phone's own mic here, or the amp's input
+// if your guitar is plugged into it. New/removed devices are detected automatically.
+let micId='',knownIns=null;
+try{micId=localStorage.getItem('trommis-mic')||''}catch(e){}
+async function listInputs(changed){
+  if(!navigator.mediaDevices||!navigator.mediaDevices.enumerateDevices)return;
+  let ds=[];try{ds=(await navigator.mediaDevices.enumerateDevices()).filter(d=>d.kind==='audioinput')}catch(e){return}
+  const sel=$('micsel'),cur=micId;sel.textContent='';
+  const add=(v,t)=>{const o=document.createElement('option');o.value=v;o.textContent=t;sel.appendChild(o)};
+  add('','Automatisk');
+  ds.forEach((d,i)=>{if(d.deviceId&&d.deviceId!=='default')add(d.deviceId,d.label||('Inngang '+(i+1)))});
+  sel.value=[...sel.options].some(o=>o.value===cur)?cur:'';
+  const ids=ds.map(d=>d.deviceId).join(',');
+  if(changed&&knownIns!==null&&ids!==knownIns){
+    const had=knownIns,now=ds.filter(d=>d.deviceId&&!had.includes(d.deviceId));
+    $('michint').textContent=now.length?'Ny lydenhet: '+(now[0].label||'ukjent')+'. Velg inngang over hvis gitaren ikke høres.':'En lydenhet ble koblet fra.';
+    if(cur&&!ds.some(d=>d.deviceId===cur)){micId='';sel.value=''}
+    if(listening){micOff();start()}
+  }
+  knownIns=ids;
+}
+$('micsel').onchange=e=>{micId=e.target.value;try{localStorage.setItem('trommis-mic',micId)}catch(x){}if(listening){micOff();start()}};
+if(navigator.mediaDevices&&navigator.mediaDevices.addEventListener)navigator.mediaDevices.addEventListener('devicechange',()=>listInputs(true));
+listInputs();
 function micOff(){
   listening=false;tapReset();
   if(proc){proc.onaudioprocess=null;try{proc.disconnect()}catch(e){}proc=null}
@@ -910,7 +946,7 @@ for(const el of [$('grid')]){
 chips();grid();
 
 // Home-screen apps keep an old copy of the page: look for a newer version and load it
-const APPV=77;
+const APPV=78;
 async function checkUpdate(){
   try{const r=await fetch('./?nocache='+Date.now(),{cache:'no-store'});const t=await r.text();
     const m=t.match(/const APPV=(\d+);/);
