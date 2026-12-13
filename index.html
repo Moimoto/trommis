@@ -210,6 +210,7 @@ html.noscroll::-webkit-scrollbar,html.noscroll body::-webkit-scrollbar{display:n
 <div class="ctl">
   <label>Volum <input type="range" id="vol" min="0" max="1" step=".01" value=".8"></label>
   <label>Følsomhet for gitaren <input type="range" id="sens" min="0" max="1" step=".01" value=".55"></label>
+  <label class="chk"><input type="checkbox" id="countin" checked> Telle inn 4-3-2-1 før trommene starter</label>
   <label class="chk"><input type="checkbox" id="wake" checked> Hold skjermen på</label>
   <label class="chk"><input type="checkbox" id="follow"> Følg tempoendringer mens trommene spiller</label>
   <label class="chk"><input type="checkbox" id="autostop" checked> Stopp trommene når jeg slutter å spille (bruker mikrofonen til å høre det)</label>
@@ -258,7 +259,7 @@ html.noscroll::-webkit-scrollbar,html.noscroll body::-webkit-scrollbar{display:n
     <li>«Ekte, myk» bruker kantslag og shaker, og passer godt til akustisk gitar.</li>
     <li>Vil du styre tempoet selv, dra i glideren eller bruk −/+ (hold inne for å gå fort). Da står den på «Manuelt» og venter på at du spiller før trommene starter. Trykk på knappen for å gå tilbake til «Auto».</li>
   </ul>
-  <p style="font-size:13px;opacity:.6;margin:16px 0 0">Versjon 106</p>
+  <p style="font-size:13px;opacity:.6;margin:16px 0 0">Versjon 107</p>
 </div>
 </section>
 <nav class="bar" aria-label="Meny"><button data-sh="stil" aria-pressed="false" aria-label="Stil"><svg viewBox="0 0 24 24"><path d="M9 18V6l11-2v12"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/></svg><span>Stil</span></button><button data-sh="lyd" aria-pressed="false" aria-label="Lyd"><svg viewBox="0 0 24 24"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path d="M15.5 9a4 4 0 0 1 0 6M18.5 6.5a7.5 7.5 0 0 1 0 11"/></svg><span>Lyd</span></button><button data-sh="inst" aria-pressed="false" aria-label="Innstillinger"><svg viewBox="0 0 24 24"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg><span>Innstillinger</span></button><button data-sh="hjelp" aria-pressed="false" aria-label="Hjelp"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.7.3-1 .9-1 1.6v.6"/><circle cx="12" cy="17.3" r=".6" fill="currentColor"/></svg><span>Hjelp</span></button></nav>
@@ -702,7 +703,7 @@ function lat(){return ctx.outputLatency||ctx.baseLatency||0}
 function startDrums(anchor){
   const p=60/bpm;let t=anchor;
   while(t<ctx.currentTime+.05)t+=p;
-  nextT=t;step=0;bar=0;corr=0;beats=[];vis=[];playing=true;offs=0;offN=0;bpm0=bpm;lastGuitar=Math.max(lastGuitar,ctx.currentTime);
+  nextT=t;step=0;bar=0;corr=0;beats=[];vis=[];playing=true;offs=0;offN=0;bpm0=bpm;lastGuitar=Math.max(lastGuitar,t);
   wakeOn();
   // started by hand (play / Tap beat) with "stop when I stop playing" on: listen only to notice when you stop
   if(!listening&&$('autostop').checked){micAuto=true;start()}
@@ -971,8 +972,17 @@ $('fplay').addEventListener('click',()=>$('play').onclick());
 // swipe up/down on the big BPM number: one BPM per 10 px
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&focusOn)flip(false)});
 $('play').onclick=async()=>{if(longFired){longFired=false;return}
-  initAudio();try{await ctx.resume()}catch(e){}if(playing){playing=false;outro=null;outroReq=false;$('play').classList.remove('armed');autoMicOff();ui()}else startDrums(ctx.currentTime+.1)};
-// Tap tempo: 4 taps set the tempo, the number counts 1-2-3-4 inside the rings and the
+  initAudio();try{await ctx.resume()}catch(e){}if(playing){playing=false;outro=null;outroReq=false;cntStart=null;tapNum=null;$('play').classList.remove('armed');autoMicOff();ui()}
+  else if($('countin').checked){const t0=ctx.currentTime+.15,p=60/bpm;countIn(t0);startDrums(t0+4*p)}
+  else startDrums(ctx.currentTime+.1)};
+// Count-in: four soft stick clicks, with 4-3-2-1 shown in the middle of the beat rings
+let cntStart=null,cntShown=-1;
+function stick(t,v){const o=ctx.createOscillator(),g=ctx.createGain(),f=ctx.createBiquadFilter();
+  o.type='triangle';o.frequency.setValueAtTime(v>.8?2100:1700,t);f.type='bandpass';f.frequency.value=2000;f.Q.value=2;
+  g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.35*v,t+.002);g.gain.exponentialRampToValueAtTime(.001,t+.05);
+  o.connect(f);f.connect(g);g.connect(master);o.start(t);o.stop(t+.06)}
+function countIn(t0){const p=60/bpm;cntStart=t0;cntShown=-1;for(let i=0;i<4;i++)stick(t0+i*p,i?.6:.9)}
+// Tap tempo: 4 taps set the tempo, the number counts down 4-3-2-1 inside the rings and the
 // beat starts on beat 5, even if you keep tapping. Holding the button down on beat 5 brakes:
 // the beat stops. The outer ring pulses on every tap.
 let clapMode=false,claps=[],lastHit=-1,tapNum=null,tapStartAt=null,tapHeld=false,tapDownAt=0;
@@ -986,7 +996,7 @@ function clapHit(t){
   const prev=lastHit;lastHit=t;
   if(tapStartAt!==null)return; // the beat is set: extra taps in this streak are ignored
   if(!clapMode){clapMode=true;claps=[];cin=[]}
-  claps.push(t);tapNum=claps.length;clapUI();micUI();
+  claps.push(t);tapNum=5-claps.length;clapUI();micUI();
   if(claps.length===4){
     const d=[claps[1]-claps[0],claps[2]-claps[1],claps[3]-claps[2]].sort((x,y)=>x-y);
     let b=60/d[1];while(b<50)b*=2;while(b>220)b/=2;
@@ -997,6 +1007,9 @@ function clapHit(t){
 setInterval(()=>{
   if(!ctx)return;const now=ctx.currentTime;
   if(tapStartAt!==null&&tapNum!==null&&now-lat()>=tapStartAt)tapNum=null;
+  if(cntStart!==null){const k=Math.floor((now-lat()-cntStart)/(60/bpm));
+    if(!playing||k>=4){cntStart=null;tapNum=null}
+    else if(k>=0&&k!==cntShown){cntShown=k;tapNum=4-k;tapPulse()}}
   if(clapMode&&now-lastHit>2.5)tapReset();
 },40);
 $('tap').addEventListener('pointerup',()=>{tapHeld=false});
@@ -1054,7 +1067,7 @@ function wakeOff(){if(wl){wl.release().catch(()=>{});wl=null}}
 $('wake').onchange=e=>{e.target.checked&&(playing||listening)?wakeOn():wakeOff()};
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&(playing||listening))wakeOn()});
 $('ana').onchange=async()=>{initAudio();try{await ctx.resume()}catch(x){}if(!playing){const t=ctx.currentTime+.05;kick(t,.9);kick(t+.5,.9)}};
-for(const id of ['fill','cym','autostop']){const el=$(id);
+for(const id of ['fill','cym','autostop','countin']){const el=$(id);
   try{const v=localStorage.getItem('trommis-'+id);if(v!==null)el.checked=v==='1'}catch(e){}
   el.addEventListener('change',()=>{try{localStorage.setItem('trommis-'+id,el.checked?'1':'0')}catch(e){}})}
 // No accidental zoom: block pinch gestures (double-tap zoom is off via touch-action)
@@ -1176,7 +1189,7 @@ for(const el of [$('grid')]){
 chips();grid();
 
 // Home-screen apps keep an old copy of the page: look for a newer version and load it
-const APPV=106;
+const APPV=107;
 async function checkUpdate(){
   try{const r=await fetch('./?nocache='+Date.now(),{cache:'no-store'});const t=await r.text();
     const m=t.match(/const APPV=(\d+);/);
